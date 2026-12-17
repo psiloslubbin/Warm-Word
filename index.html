@@ -20,17 +20,16 @@ button:disabled{opacity:.5;cursor:default}
 .in{max-width:1080px;margin:auto;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
 .y{background:var(--warm);color:var(--ink);font-weight:700}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
+</style></head><body data-v="home">
 <style>
 header{margin-top:env(safe-area-inset-top)!important;display:flex;align-items:center;justify-content:space-between;padding-block:14px 10px!important}
 h1{font-size:30px;font-weight:800;line-height:1.05;margin:0}
 #pts{margin-left:auto;margin-right:12px;font-weight:700;font-variant-numeric:tabular-nums}
 #help{width:44px;padding:0;font-weight:800;font-size:20px}
-nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:var(--deep);border-radius:16px;padding:4px}
-nav button{background:none;padding:0 4px}nav [aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
+#back{width:44px;padding:0;margin-right:12px}#back svg{display:block;margin:auto;width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+#pts{white-space:nowrap}[data-v=game] h1{font-size:24px}[data-v=home] :is(#back,#bar,main,#sent),[data-v=game] #home{display:none!important}
 </style>
-<header class="in"><h1>Warm Word</h1><span id="pts"></span><button id="help" aria-label="How to play" aria-expanded="false">?</button></header>
-<div class="in"><nav aria-label="Game mode"><button id="m-daily">Today</button><button id="m-free">Endless</button><button id="m-set">Set a word</button></nav><div id="lv" role="group" aria-label="Difficulty" hidden></div></div>
+<header class="in"><button id="back" aria-label="Home"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5"/></svg></button><h1 id="h1">Warm Word</h1><span id="pts"></span><button id="help" aria-label="How to play" aria-expanded="false">?</button></header>
 <style>
 #rules{background:#fff;color:var(--ink);border-radius:18px;padding:16px 18px;margin-top:12px}
 #rules p{margin:0 0 10px}#rules ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
@@ -45,8 +44,27 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <div class="in"><section id="rules" hidden>
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--cold)">Above 1,000: cold</li></ul>
-<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 100, 150, then 200. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are scored, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, you choose the level.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. If a ranking looks wrong, tap the flag next to it.</p>
+<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 100, 150, then 200. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are scored, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. If a ranking looks wrong, tap the flag next to it.</p>
 <div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button></div><p id="ver" role="status"></p></section></div>
+<style>
+#home{display:grid;gap:12px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
+#ha{display:block;width:100%;height:auto;max-height:34vh;min-height:170px;margin:6px 0 2px}
+#hs{margin:0;font-weight:500}#hs:empty{display:none}
+#cards{display:grid;gap:10px}
+.card{display:block;width:100%;text-align:left;border-radius:18px;padding:14px 18px;font-weight:400;background:var(--deep)}
+.card b{display:block;font-size:20px;font-weight:700;line-height:1.25}.card.y{background:var(--warm);color:var(--ink)}
+#endless{background:#fff;color:var(--ink)}#endless .row{display:flex;gap:8px;margin-top:10px}#endless .row button{flex:1}
+#lv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#lv button{flex:1 1 auto;padding:0 8px;font-size:15px;background:var(--pale);color:var(--ink)}#lv [aria-pressed=true]{background:var(--bg);color:#fff;font-weight:700}
+#endless :focus-visible{outline-color:var(--ink)}
+.st{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center;font-size:13px;line-height:1.3;padding:8px 0}.st b{display:block;font-size:24px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+@media(min-width:760px){#home{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}#ha{max-height:none}}
+</style>
+<section id="home" class="in"><svg id="ha" viewBox="-101 -101 202 202" aria-hidden="true"></svg>
+<div id="cards"><p id="hs" role="status">Loading words</p>
+<button id="h-daily" class="card y" disabled><b>Today's word</b><span id="ds">A new word every day</span></button>
+<div id="endless" class="card"><b>Endless</b><span id="fs">Play as many as you like</span><div id="lv" role="group" aria-label="Difficulty"></div><div class="row"><button id="h-free" disabled>Play</button><button id="h-new" hidden>New word</button></div></div>
+<button id="h-set" class="card" disabled><b>Set a word</b><span id="ss">Pick one and send a friend a link</span></button>
+<div id="hst" class="st" hidden></div></div></section>
 <div id="bar"><div class="in"><form id="f"><input id="w" placeholder="Type a word" aria-label="Your guess" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button class="y" id="go" disabled>Guess</button></form><div id="say" role="status">Loading words</div></div></div>
 <style>
 main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
@@ -57,12 +75,11 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 #end,#sent{background:#fff;color:var(--ink);border-radius:18px;padding:18px}
 #end h2,#sent h2{font-size:32px;line-height:1.05;margin:0 0 6px;overflow-wrap:anywhere}#end p,#sent p{margin:0 0 12px}
 #end div,#sent div{display:flex;flex-wrap:wrap;gap:8px}#end b{font-weight:700}#end .big{font-size:24px;font-weight:700;line-height:1.2;margin-bottom:4px}#end a{color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center;padding:0 6px}
-#lv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#lv button{flex:1 1 auto;padding:0 8px;font-size:15px}#lv [aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 #l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #l li{position:relative;overflow:hidden;border-radius:12px;background:var(--pale);color:var(--ink);display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-weight:500}
 #l i{position:absolute;inset:0 auto 0 0}#l span{position:relative;overflow-wrap:anywhere}#l .r{font-weight:700;font-variant-numeric:tabular-nums}
 #l .last{box-shadow:0 0 0 3px #fff}#l small{font-size:13px;font-weight:400}
-#sent{margin:14px 0}
+#sent{margin:14px 0}#t.small{max-height:26vh;min-height:150px}#end .st{display:grid;background:var(--pale);border-radius:14px;margin:0 0 14px;padding:12px 6px}#end .st div{display:block}#end .row{margin-bottom:14px}#end .row button{flex:1 1 130px}
 #l li{align-items:center;padding:0 0 0 14px;min-height:46px}#l li span:first-of-type{flex:1;padding:6px 0}
 #l button{position:relative;background:none;padding:0;width:44px;flex:none;border-radius:12px}#l svg{display:block;margin:auto;width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;opacity:.5}
 #l :focus-visible{outline-color:var(--ink);outline-offset:-3px}
@@ -101,7 +118,26 @@ function fromLink(){const m=location.hash.match(/^#c-([a-z]{3,30})$/);if(!m)retu
 async function send(w,b){const t="I set you a word in Warm Word. Can you guess it?",u=linkTo(w),old=b.textContent;
   if(navigator.share&&HOME.startsWith(location.origin))try{await navigator.share({text:t,url:u});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t+' '+u);b.textContent='Link copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent=old,2500)}
-const say=t=>$('say').textContent=t;
+let view='home';
+const say=t=>{$('say').textContent=t;if(view==='home')$('hs').textContent=t};
+const streak=()=>S.stats.last>=day()-1?S.stats.streak||0:0;
+const guesses=g=>g.g.filter(x=>!x[2]).length;
+const stats=()=>{const T=S.stats;return[[T.n,T.n===1?'game':'games'],[Math.round((T.w||0)/T.n*100)+'%','solved'],[T.w?Math.round(T.gs/T.w):'\u2013','avg tries'],[streak(),'day streak']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')};
+function setView(v){view=v;document.body.dataset.v=v;scrollTo(0,0)}
+function home(){const n=day(),T=S.stats;if(S.daily?.n!==n)S.daily=daily(n);setView('home');
+  if(S.set?.done)S.set=null;
+  const d=S.daily,f=S.free,x=S.set,mid=new Date();mid.setHours(24,0,0,0);const m=Math.ceil((mid-Date.now())/6e4),next=m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';
+  $('h1').textContent='Warm Word';$('hs').textContent='';$('pts').textContent=points(T.pts||0);
+  $('ds').textContent=d.done?`${d.done==='won'?`Solved in ${plural(guesses(d),'guess')}`:`It was ${d.a}`}. Next word in ${next}.`:d.g.length?`${LV[d.l]?LV[d.l]+', ':''}${plural(guesses(d),'guess')} so far. Continue.`:`${LV[d.l]||'New'} word, ready to play`;
+  const mid2=f&&!f.done&&f.g.length;
+  $('fs').textContent=mid2?`${LV[f.l]?LV[f.l]+' word, ':''}${plural(guesses(f),'guess')} so far`:'Play as many as you like';
+  $('h-free').textContent=mid2?'Continue':'Play';$('h-new').hidden=!mid2;
+  $('lv').innerHTML=['Mixed',...LV].map((t,i)=>`<button data-l="${i-1}" aria-pressed="${(S.lv??-1)===i-1}">${t}</button>`).join('');
+  $('ss').textContent=!x?'Pick one and send a friend a link':x.wait?'Your word is ready to send':x.c?'A friend set you a word. Play it.':'Game in progress. Continue.';
+  for(const b of['h-daily','h-free','h-set'])$(b).disabled=false;
+  $('hst').hidden=!T.n;if(T.n)$('hst').innerHTML=stats();
+  save();draw()}
+const playFree=nu=>{const f=S.free;if(nu||!f||f.done||(!f.g.length&&S.lv>=0&&f.l!==S.lv))S.free=freeWord();go('free')};
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
 function rank(a){if(Rfor===a)return;const k=I.get(a),s=new Float32Array(N);
   for(let i=0;i<N;i++){let d=0;for(let j=0;j<200;j++)d+=V[i*200+j]*V[k*200+j];s[i]=d/len[i]}
@@ -115,7 +151,7 @@ function typo(w){const L='abcdefghijklmnopqrstuvwxyz';let b=1e9;const t=x=>{cons
   for(let i=0;i<=w.length;i++){const p=w.slice(0,i),q=w.slice(i);if(q)t(p+q.slice(1));if(q[1])t(p+q[1]+q[0]+q.slice(2));for(const c of L){t(p+c+q);if(q)t(p+c+q.slice(1))}}
   return b<1e9?W[b]:''}
 function ang(w){const i=I.get(w)*200;let x=0,y=0;for(let j=0;j<50;j++){x+=V[i+j]*(j*7%3-1);y+=V[i+50+j]*(j*5%3-1)}return Math.atan2(y,x)}
-function draw(){const g=G(),last=g&&g.g[g.g.length-1],won=g?.done;let h='';
+function draw(){const g=view==='home'?{g:[],done:'won'}:G(),last=g&&g.g[g.g.length-1],won=g?.done;let h='';
   for(const[r,c]of[[N,'--cold'],[1000,'--warm'],[100,'--hot'],[10,'--core']])h+=`<circle r="${rad(r)}" fill="var(${c})"/>`;
   let a=0,best=1;if(last&&W){a=ang(last[0]);best=near(Math.max(1,last[1]))}
   const pts=g&&W?g.g.filter(x=>x[1]>1).map(x=>{const t=ang(x[0]),r=rad(x[1]);return{w:x[0],k:x[1],x:Math.cos(t)*r*.97,y:Math.sin(t)*r*.97}}):[];
@@ -126,7 +162,7 @@ function draw(){const g=G(),last=g&&g.g[g.g.length-1],won=g?.done;let h='';
   h+=`<path d="M-13 2C-14-8-6-13 1-13 9-13 14-6 13 2 13 10 7 13 0 13-7 13-12 10-13 2Z" fill="#fff" stroke="var(--ink)" stroke-width="1.6"/>`;
   for(const x of[-4.6,4.6])h+=won==='won'?`<path d="M${x-2.6}-1q2.6-4 5.2 0" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linecap="round"/>`:`<circle cx="${x}" cy="-2" r="${e}" fill="#fff" stroke="var(--ink)" stroke-width="1.1"/><circle cx="${x+ex}" cy="${-2+ey}" r="1.6" fill="var(--ink)"/>`;
   h+=won==='won'?'<path d="M-5 4Q0 12 5 4Z" fill="var(--core)" stroke="var(--ink)" stroke-width="1.4"/>':best<.49&&last?'<ellipse cy="6.5" rx="2" ry="2.6" fill="var(--ink)"/>':'<path d="M-2.5 6.5h5" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>';
-  $('t').innerHTML=h}
+  $(view==='home'?'ha':'t').innerHTML=h}
 const isF=(a,w)=>(S.flags||[]).some(f=>f.a===a&&f.w===w);
 function flags(){const n=(S.flags||[]).length;$('fl').hidden=!n;$('fn').textContent=n===1?'1 ranking flagged':n+' rankings flagged'}
 $('l').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=G(),w=b.dataset.w,on=!isF(g.a,w);S.flags=S.flags||[];
@@ -135,21 +171,20 @@ $('l').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=G(),w
 $('fc').onclick=async()=>{const b=$('fc');try{await navigator.clipboard.writeText('Warm Word rankings that felt wrong\n'+S.flags.map(f=>`Secret: ${f.a}. Guess: ${f.w}, ranked ${fmt(f.r)}`).join('\n'));b.textContent='Copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy list',2500)};
 let fxa=0,fxt,qt;$('fx').onclick=()=>{clearTimeout(fxt);if(fxa){S.flags=[];fxa=0;$('fx').textContent='Clear';save();show()}else{fxa=1;$('fx').textContent='Tap again';fxt=setTimeout(()=>{fxa=0;$('fx').textContent='Clear'},3000)}};
 function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
-  for(const m of['daily','free','set'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);
+  $('h1').textContent=S.mode==='daily'?'Today':S.mode==='free'?'Endless':g?.c?'Challenge':'Set a word';
   $('w').placeholder=set?'Choose a secret word':'Type a word';$('w').setAttribute('aria-label',set?'Secret word':'Your guess');$('go').textContent=set?'Set it':'Guess';
   const wait=!!g?.wait&&!set,on=g&&!set&&!wait,d=on&&g.done;$('bar').hidden=!!d||wait;$('sent').hidden=!wait;$('t').style.display=wait?'none':'';flags();
   if(wait){$('sent').innerHTML=`<h2>${g.a}</h2><p>Send a link so someone can guess it on their own phone, or hide it and hand over yours.</p><div><button class="y" id="s1">Send link</button><button id="s2">Hide it and play here</button><button id="s3">Change word</button></div>`;
     $('s1').onclick=e=>send(g.a,e.currentTarget);$('s2').onclick=()=>{g.wait=0;go('set')};$('s3').onclick=()=>{S.set=null;go('set');$('w').focus()}}
-  $('act').hidden=!on||!!d;$('end').hidden=!d;
-  $('lv').hidden=S.mode!=='free';$('lv').innerHTML=['Mixed',...LV].map((x,i)=>`<button data-l="${i-1}" aria-pressed="${(S.lv??-1)===i-1}">${x}</button>`).join('');
+  $('t').classList.toggle('small',!!d);$('act').hidden=!on||!!d;$('end').hidden=!d;
   const cost=on&&g.h<3?score(g)-score(g,g.h+1):0;$('pts').textContent=points(S.stats.pts||0);
   $('hint').textContent=on?`Hint${cost?' \u2212'+fmt(cost):''} (${3-g.h} left)`:'';$('hint').disabled=on&&g.h>=3;$('quit').textContent='Give up';armed=0;
   if(!on){$('c').textContent='';$('l').innerHTML='';const k=S.set;S.set=null;draw();S.set=k;return}
   const n=g.g.filter(x=>!x[2]).length;const tag=LV[g.l]?LV[g.l]+' word. ':'';$('c').textContent=tag+(g.g.length?plural(n,'guess')+(g.h?', '+plural(g.h,'hint'):'')+(g.done?'':`. Worth ${points(score(g))}`):`Worth ${points(score(g))}.`+' No guesses yet. Start anywhere: animal, food, house, feeling.');
   const last=g.g[g.g.length-1]?.[0];
   $('l').innerHTML=[...g.g].sort((a,b)=>a[1]-b[1]).map(([w,r,h])=>`<li class="${w===last?'last':''}"><i style="width:${Math.max(4,100-94*near(r))}%;background:${col(r)}"></i><span>${w}${h?' <small>hint</small>':''}</span><span class="r">${fmt(r)}</span><button data-w="${w}" aria-pressed="${isF(g.a,w)}" aria-label="Flag ${w} as a wrong-looking rank"><svg viewBox="0 0 18 18"><path d="M4 16.5V2M4 3h10l-2.5 3.5L14 10H4"/></svg></button></li>`).join('');
-  if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${g.a}</h2>${g.p===undefined?'':`<p class="big">${points(g.p)}</p>`}${g.rec?'<p><b>Your best score yet!</b></p>':''}<p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${m==='daily'?` Daily streak: <b>${T.streak||0}</b>, best <b>${T.best||0}</b>. A new word arrives at midnight.`:''}${m!=='set'&&T.top?` Best score: <b>${fmt(T.top)}</b>.`:''}</p><p>Closest words: ${O.slice(1,80).filter(shown).slice(0,12).map(i=>W[i]).join(', ')}</p><div><button class="y" id="again">${m==='set'?'Set another word':m==='free'?'New word':'Play endless'}</button><button id="copy">Copy result</button><button id="pass">Send this word to a friend</button><a href="https://en.wiktionary.org/wiki/${g.a}" target="_blank" rel="noopener">What does it mean?</a></div>`;
-    $('again').onclick=()=>{if(m==='set'){S.set=null;go('set')}else{if(m==='free'||!S.free||S.free.done)S.free=freeWord();go('free')}};
+  if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${g.a}</h2>${g.p===undefined?'':`<p class="big">${points(g.p)}</p>`}${g.rec?'<p><b>Your best score yet!</b></p>':''}<p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${m!=='set'&&T.top>(g.p||0)?` Your best score is <b>${fmt(T.top)}</b>.`:''}</p>${m!=='set'&&T.n?`<div class="st">${stats()}</div>`:''}<div class="row">${m==='free'?'<button class="y" id="again">Next word</button><button id="eh">Home</button>':m==='set'?'<button class="y" id="eh">Home</button><button id="again">Set a word</button>':'<button class="y" id="eh">Home</button>'}</div><p>Closest words: ${O.slice(1,80).filter(shown).slice(0,12).map(i=>W[i]).join(', ')}</p><div><button id="copy">Copy result</button><button id="pass">Send this word to a friend</button><a href="https://en.wiktionary.org/wiki/${g.a}" target="_blank" rel="noopener">What does it mean?</a></div>`;
+    $('eh').onclick=home;if(m==='free')$('again').onclick=()=>playFree(1);if(m==='set')$('again').onclick=()=>{S.set=null;go('set')};
     $('pass').onclick=e=>send(g.a,e.currentTarget);
     $('copy').onclick=async()=>{const c=[0,0,0,0];g.g.forEach(x=>c[x[1]<=10?0:x[1]<=100?1:x[1]<=1000?2:3]++);
       const t=`Warm Word${g.c?' challenge':''}${m==='daily'?' #'+g.n:''}${LV[g.l]?' ('+LV[g.l]+')':''}: ${d==='won'?'solved in '+plural(n,'guess'):'gave up after '+plural(n,'guess')}, ${plural(g.h,'hint')}${g.p===undefined?'':', '+points(g.p)}\n`+['🟥','🟧','🟨','🟦'].map((e,i)=>`${e} ${c[i]}`).join('  ');
@@ -159,13 +194,14 @@ const freeWord=()=>{const l=S.lv>=0?S.lv:Math.random()*4|0,u=S.used||[];let o=A[
   const a=o[Math.random()*o.length|0];S.used=[...u,a].slice(-9000);return fresh(a,l)};
 // Today's word gets harder through the week. Each level walks its own shuffled list.
 const daily=n=>{const d=new Date(),l=DAY[d.getDay()],w=Math.floor((n+1)/7),k={0:[w],1:[w*2+(d.getDay()===3)],2:[w*2+(d.getDay()===5)],3:[w*2+(d.getDay()===0)]}[l][0],L=A[l];return{...fresh(L[((k%L.length)+L.length)%L.length],l),n}};
-function go(m){S.mode=m;setting=false;const n=day();
+function go(m){setView('game');S.mode=m;setting=false;const n=day();
   if(S.daily?.n!==n)S.daily=daily(n);
   if(!S.free)S.free=freeWord();
   const g=G();if(g){rank(g.a);for(const x of g.g)if(I.has(x[0]))x[1]=R[I.get(x[0])]}$('w').value='';
   say(!g?'Pick a word, then send a link or hand over your phone.':g.g.length?'Carry on where you left off.':m==='set'?g.c?'Someone set you this word. What is it?':'Word hidden. Start guessing.':"What's the secret word?");save();show()}
 function finish(how){const g=G(),T=S.stats;g.done=how;g.p=how==='won'?score(g):0;
-  if(S.mode!=='set'){T.pts=(T.pts||0)+g.p;if(g.p>(T.top||0)){g.rec=!!T.top;T.top=g.p}}
+  if(S.mode!=='set'){T.n=(T.n||0)+1;if(how==='won'){T.w=(T.w||0)+1;T.gs=(T.gs||0)+guesses(g)}
+    T.pts=(T.pts||0)+g.p;if(g.p>(T.top||0)){g.rec=!!T.top;T.top=g.p}}
   if(S.mode==='daily'){T.streak=how==='won'?(T.last===g.n-1?T.streak||0:0)+1:0;if(how==='won')T.last=g.n;T.best=Math.max(T.best||0,T.streak)}
   save();show();scrollTo(0,0)}
 function add(w,h){const g=G(),r=R[I.get(w)];g.g.push(h?[w,r,1]:[w,r]);
@@ -189,11 +225,11 @@ function hintFor(g){const a=g.a,best=Math.min(N,...g.g.map(x=>x[1])),had=new Set
 $('hint').onclick=()=>{const g=G();if(g.h>=3)return;const w=hintFor(g);g.h++;if(w)return add(w,1);
   g.k=(g.k||0)+1;say(`So close. It starts with “${g.a.slice(0,g.k)}” and has ${g.a.length} letters.`);save();show()};
 $('quit').onclick=()=>{clearTimeout(qt);if(armed)return finish('lost');armed=1;$('quit').textContent='Tap again to reveal';qt=setTimeout(()=>{if(armed){armed=0;$('quit').textContent='Give up'}},3000)};
-for(const m of['daily','free','set'])$('m-'+m).onclick=()=>W&&go(m);
-$('lv').onclick=e=>{const l=e.target.dataset.l;if(!W||l==null)return;S.lv=+l;const g=S.free;if(!g.g.length||g.done){S.free=freeWord();go('free')}else{save();show();say(`Your next word will be ${l<0?'mixed':LV[l].toLowerCase()}. Finish this one first.`)}};
+$('back').onclick=()=>W&&home();$('h-daily').onclick=()=>go('daily');$('h-set').onclick=()=>go('set');$('h-free').onclick=()=>playFree();$('h-new').onclick=()=>playFree(1);
+$('lv').onclick=e=>{const l=e.target.dataset.l;if(!W||l==null)return;S.lv=+l;for(const b of $('lv').children)b.setAttribute('aria-pressed',b===e.target);save()};
 const rules=o=>{$('rules').hidden=!o;$('help').setAttribute('aria-expanded',o)};
 $('help').onclick=()=>rules($('rules').hidden);$('ok').onclick=()=>rules(false);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&W&&S.mode==='daily'&&S.daily.n!==day())go('daily')});
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!W)return;if(view==='home')home();else if(S.mode==='daily'&&S.daily.n!==day())S.daily.done?home():go('daily')});
 addEventListener('hashchange',()=>{if(!W)return;const l=fromLink();if(l==='ok')go('set');else if(l)say("That link didn't work. Ask for a new one.")});
 draw();
 async function start(d){
@@ -205,11 +241,13 @@ async function start(d){
     const s=atob(j.vectors);V=new Int8Array(s.length*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);V[2*i]=(c&15)-8;V[2*i+1]=(c>>4)-8}
     H=new Set(j.hide.split(' ').map(Number));
     len=new Float32Array(N);for(let i=0;i<N;i++){let q=0;for(let k=0;k<200;k++)q+=V[i*200+k]**2;len[i]=Math.sqrt(q)}
-    W=w;$('go').disabled=false;const l=fromLink();go(S.mode||'daily');if(l==='bad')say("That link didn't work. Ask for a new one, or play this word.")}
+    W=w;$('go').disabled=false;const l=fromLink(),T=S.stats;
+    if(T.n===undefined)for(const g of[S.daily,S.free])if(g?.done){T.n=(T.n||0)+1;if(g.done==='won'){T.w=(T.w||0)+1;T.gs=(T.gs||0)+guesses(g)}}
+    if(l==='ok')go('set');else if(d?.view==='game'&&G())go(S.mode);else{home();if(l)say("That link didn't work. Ask for a new one.")}}
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=8,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=9,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
