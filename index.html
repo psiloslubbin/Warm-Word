@@ -77,7 +77,7 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 <div id="new-v" role="status" hidden><span>Update ready</span><button class="y" id="ref">Refresh</button></div>
 <script>
 {
-const $=i=>document.getElementById(i),K='warmword1',SIZE=4119221;
+const $=i=>document.getElementById(i),K='warmword1',SIZE=4203946;
 const LV=['Easy','Medium','Hard','Expert'],DAY=[3,0,1,1,2,2,3];
 let H,W,I,F,A,V,len,N=17000,R=null,Rfor='',O,S={mode:'daily',stats:{}},armed=0,setting=false;
 const day=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,15))/864e5)};
@@ -209,7 +209,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=7,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=8,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
