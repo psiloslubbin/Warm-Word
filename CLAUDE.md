@@ -9,7 +9,7 @@ A word guessing game about meaning. Static files on GitHub Pages, no build step 
 - Run `tools/tests/run.sh`, look at screenshots of anything visual at phone size (360 to 390 wide), then `tools/upload.sh "What changed"`. Wait about 80 seconds and check the live `sw.js` shows the new number.
 - Then tell the owner it's live: tap **Refresh** when "Update ready" appears, or **?** then **Check for updates**.
 - Saved games live in the phone's localStorage under `warmword1`. Never rename that key, and make sure older saves still load. Never suggest deleting the Home Screen icon: it can erase points and streak. Changing the icon would need that, so leave it.
-- The owner also has a copy of the game as a Claude artifact called Warm Word. To refresh it: copy `index.html`, apply `tools/claude-copy.patch`, and publish that with `words.json`. If the patch no longer applies, the differences are: Google Fonts instead of `rubik.woff2`, no manifest, icons, safe-area padding or update checker, and a `claude.hot` line at the end.
+- The owner also has a copy of the game as a Claude artifact called Warm Word. To refresh it: run `python3 tools/claude_copy.py out.html` and publish that as `index.html`, with `words.json` if it changed.
 
 ## Files
 
@@ -43,6 +43,12 @@ The owner may paste a list that starts "Warm Word rankings that felt wrong". Tho
 - Hints: up to 8, each a word 5 to 15% of the way across the target, never more. A hint wins nothing and forfeits rings it reaches first. None in red; there the first letter can be bought for half the bullseye.
 - Modes: Today (Easy Monday, Medium Tuesday and Wednesday, Hard Thursday and Friday, Expert on the weekend), Endless, and Set a word, which makes a link with the word lightly scrambled. Set words are rated by how common they are and never add to the total.
 - Free hints: the spray bottle button. It has no name on screen: the owner wants only the icon, so never print one (the code calls it `maya`). Hints and letters are free and unlimited until red, then letters up to half the word. Separate total. Once a word uses a free hint it stays a free-hints word. Turning it on sprays eight random puffs, swells the foam and squeegees to a mint theme; turning it off splats mud. The face becomes a girl: Mexican, brown skin, long loose dark hair, round black glasses, gold earrings, and a big grin when a word is solved.
+
+## Stats and tips pages
+
+- Stats are saved twice: `stats` (since the last reset) and `all` (never cleared). Every finished Today or Endless word is counted in both by `count()`. Set words aren't counted. Resetting offers an Undo until the page is left.
+- Level results, guess ranges, fewest guesses, hints and the share of games with the spray bottle on have only been counted since version 23.
+- The ten suggested openers on the Tips page came from testing common words against every secret word. If the word lists or vectors change a lot, work them out again. The example ranks on that page are computed live.
 
 ## Ideas not built yet
 
