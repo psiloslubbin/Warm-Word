@@ -50,7 +50,7 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <div class="in"><section id="rules" hidden>
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--mild)">1,001 to 5,000: lukewarm</li><li style="background:var(--cold)">Above 5,000: cold</li></ul>
-<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. </p><p><b>Rings.</b> Each color pays once, the first time one of your guesses reaches it: green 50, yellow 100, orange 200, red 300, and 500 for the bullseye, which is the answer. Leap ahead and you collect the ones you pass.</p><p><b>Hints.</b> You get up to 8. Each takes you 5 to 15% of the way across the target, but wins no points, and you lose any ring it reaches before you do. Once you're in red there are no more hints. You can buy the first letter for half the bullseye.</p><p><b>Speed bonus.</b> It starts at 500 and drops 10 with every guess or hint. You get what's left when you solve the word.</p><p>Medium words pay 1.5 times as much, Hard 2 times and Expert 3 times. If you give up, you keep the rings you've won. Words people set are rated and scored the same way, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. It's rated from Easy to Expert, mostly by how common the word is. If a ranking looks wrong, tap the flag next to it.</p>
+<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. </p><p><b>Rings.</b> Each color pays once, the first time one of your guesses reaches it: green 50, yellow 100, orange 200, red 300, and 500 for the bullseye, which is the answer. Leap ahead and you collect the ones you pass.</p><p><b>Hints.</b> You get up to 8. Each takes you 5 to 15% of the way across the target, but wins no points, and you lose any ring it reaches before you do. Once you're in red there are no more hints. You can buy the first letter for half the bullseye.</p><p><b>Speed bonus.</b> It starts at 500 and drops 10 with every guess or hint. You get what's left when you solve the word.</p><p>Medium words pay 1.5 times as much, Hard 2 times and Expert 3 times. If you give up, you keep the rings you've won. Words people set are rated and scored the same way, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. It's rated from Easy to Expert, mostly by how common the word is. </p><p><b>The flag</b> next to a guess means "this ranking looks wrong". It doesn't change your score. It saves the word to a list you can copy and send to whoever looks after the game.</p>
 <div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button></div><p id="ver" role="status"></p></section></div>
 <style>
 #home{display:grid;gap:12px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
@@ -89,7 +89,7 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 #l li{align-items:center;padding:0 0 0 14px;min-height:46px}#l li span:first-of-type{flex:1;padding:6px 0}
 #l button{position:relative;background:none;padding:0;width:44px;flex:none;border-radius:12px}#l svg{display:block;margin:auto;width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round;opacity:.5}
 #l :focus-visible{outline-color:var(--ink);outline-offset:-3px}
-#l [aria-pressed=true] svg{fill:var(--ink);opacity:1}
+#l [aria-pressed=true] svg{fill:var(--core);opacity:1;animation:flag .35s ease-out}@keyframes flag{50%{transform:scale(1.5) rotate(-12deg)}}
 #fl{background:var(--deep);border-radius:14px;padding:10px 8px 10px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font-weight:500}#fl span{flex:1 1 150px}#fl button{background:none;text-decoration:underline;text-underline-offset:3px;padding:0 10px}
 #c{margin:0;font-weight:500}
 @media(min-width:760px){main{grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start;gap:28px}#t{max-height:none}}
@@ -98,6 +98,12 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 <main class="in"><svg id="t" viewBox="-101 -101 202 202" role="img" aria-label="Target showing how close your guesses are"></svg>
 <div style="display:grid;gap:12px"><section id="end" hidden></section><div id="act"><button id="hint">Hint</button><button id="quit">Give up</button></div><p id="c"></p><ol id="l"></ol><div id="fl" hidden><span id="fn"></span><button id="fc">Copy list</button><button id="fx">Clear</button></div></div></main>
 <div id="new-v" role="status" hidden><span>Update ready</span><button class="y" id="ref">Refresh</button></div>
+<style>
+#toast{position:fixed;z-index:4;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:480px;margin:auto;background:#fff;color:var(--ink);border-radius:18px;padding:12px 8px 8px 18px;box-shadow:0 6px 24px #0006;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(24px);opacity:0}}
+#toast p{margin:0;padding-right:10px}#toast b{display:block;font-size:17px}#toast div{display:flex;justify-content:flex-end;gap:4px;margin-top:2px}#toast button{background:none;color:var(--bg);font-weight:700;padding:0 12px}#toast :focus-visible{outline-color:var(--ink);outline-offset:-2px}
+</style>
+<div id="toast" role="status" hidden><p id="tt"></p><div><button id="tu">Undo</button><button id="tc">Copy list</button><button id="tx">Done</button></div></div>
 <script>
 {
 const $=i=>document.getElementById(i),K='warmword1',SIZE=4327173;
@@ -144,7 +150,7 @@ const say=t=>{$('say').textContent=t;if(view==='home')$('hs').textContent=t};
 const streak=()=>S.stats.last>=day()-1?S.stats.streak||0:0;
 const guesses=g=>g.g.filter(x=>!x[2]).length;
 const stats=()=>{const T=S.stats;return[[T.n,T.n===1?'game':'games'],[Math.round((T.w||0)/T.n*100)+'%','solved'],[T.w?Math.round(T.gs/T.w):'\u2013','avg tries'],[streak(),'day streak']].map(([a,b])=>`<div><b>${a}</b>${b}</div>`).join('')};
-function setView(v){view=v;document.body.dataset.v=v;scrollTo(0,0)}
+function setView(v){hush();view=v;document.body.dataset.v=v;scrollTo(0,0)}
 function home(){const n=day(),T=S.stats;if(S.daily?.n!==n)S.daily=daily(n);setView('home');
   if(S.set?.done)S.set=null;
   const d=S.daily,f=S.free,x=S.set,mid=new Date();mid.setHours(24,0,0,0);const m=Math.ceil((mid-Date.now())/6e4),next=m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';
@@ -185,11 +191,18 @@ function draw(){const g=view==='home'?{g:[],done:'won'}:G(),last=g&&g.g[g.g.leng
   h+=won==='won'?'<path d="M-5 4Q0 12 5 4Z" fill="var(--core)" stroke="var(--ink)" stroke-width="1.4"/>':best<.49&&last?'<ellipse cy="6.5" rx="2" ry="2.6" fill="var(--ink)"/>':'<path d="M-2.5 6.5h5" stroke="var(--ink)" stroke-width="1.5" stroke-linecap="round"/>';
   $(view==='home'?'ha':'t').innerHTML=h}
 const isF=(a,w)=>(S.flags||[]).some(f=>f.a===a&&f.w===w);
-function flags(){const n=(S.flags||[]).length;$('fl').hidden=!n;$('fn').textContent=n===1?'1 ranking flagged':n+' rankings flagged'}
-$('l').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=G(),w=b.dataset.w,on=!isF(g.a,w);S.flags=S.flags||[];
+function flags(){const n=(S.flags||[]).length;$('fl').hidden=!n;$('fn').textContent=n===1?'1 ranking marked as wrong':n+' rankings marked as wrong'}
+let ttm;const hush=()=>{clearTimeout(ttm);$('toast').hidden=true};
+function toast(w,on){const n=(S.flags||[]).length,b=document.createElement('b');b.textContent=on?`Marked ${nm(w)} as ranked wrong`:`Unmarked ${nm(w)}`;
+  $('tt').replaceChildren(b,on?`Saved to your list of odd rankings (${n}). Your score doesn't change.`:n?`${n} still on your list.`:'Your list is empty.');
+  $('tu').hidden=$('tc').hidden=!on;$('tc').textContent='Copy list';$('tu').onclick=()=>mark(w,false);
+  clearTimeout(ttm);$('toast').hidden=true;void $('toast').offsetWidth;$('toast').hidden=false;ttm=setTimeout(hush,on?7000:2500)}
+function mark(w,on){const g=G();S.flags=S.flags||[];
   if(on)S.flags.push({a:g.a,w,r:g.g.find(x=>x[0]===w)[1]});else S.flags=S.flags.filter(f=>!(f.a===g.a&&f.w===w));
-  b.setAttribute('aria-pressed',on);if(!g.done)say(on?`Flagged ${nm(w)}.`:`Removed the flag on ${nm(w)}.`);save();flags()};
-$('fc').onclick=async()=>{const b=$('fc');try{await navigator.clipboard.writeText('Warm Word rankings that felt wrong\n'+S.flags.map(f=>`Secret: ${nm(f.a)}. Guess: ${nm(f.w)}, ranked ${fmt(f.r)}`).join('\n'));b.textContent='Copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy list',2500)};
+  $('l').querySelector(`[data-w="${w}"]`)?.setAttribute('aria-pressed',on);save();flags();toast(w,on)}
+$('l').onclick=e=>{const b=e.target.closest('button');if(b)mark(b.dataset.w,!isF(G().a,b.dataset.w))};$('tx').onclick=hush;
+async function copyFlags(b){clearTimeout(ttm);ttm=setTimeout(hush,4000);try{await navigator.clipboard.writeText('Warm Word rankings that felt wrong\n'+S.flags.map(f=>`Secret: ${nm(f.a)}. Guess: ${nm(f.w)}, ranked ${fmt(f.r)}`).join('\n'));b.textContent='Copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy list',2500)}
+$('tc').onclick=e=>copyFlags(e.currentTarget);$('fc').onclick=e=>copyFlags(e.currentTarget);
 let fxa=0,fxt,qt;$('fx').onclick=()=>{clearTimeout(fxt);if(fxa){S.flags=[];fxa=0;$('fx').textContent='Clear';save();show()}else{fxa=1;$('fx').textContent='Tap again';fxt=setTimeout(()=>{fxa=0;$('fx').textContent='Clear'},3000)}};
 let shownFor='',shownAt=0;
 function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
@@ -210,7 +223,7 @@ function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
   if(!on){$('c').textContent='';$('l').innerHTML='';const k=S.set;S.set=null;draw();S.set=k;return}
   const n=g.g.filter(x=>!x[2]).length;const tag=LV[g.l]?LV[g.l]+' word. ':'';$('c').textContent=tag+(g.g.length?plural(n,'guess')+(g.h?', '+plural(g.h,'hint'):''):'No guesses yet. Start anywhere: animal, food, house, feeling.');
   const last=g.g[g.g.length-1]?.[0];
-  $('l').innerHTML=[...g.g].sort((a,b)=>a[1]-b[1]).map(([w,r,h])=>`<li class="${w===last?'last':''}"><i style="width:${Math.max(4,100-94*near(r))}%;background:${col(r)}"></i><span>${nm(w)}${h?' <small>hint</small>':''}</span><span class="r">${fmt(r)}</span><button data-w="${w}" aria-pressed="${isF(g.a,w)}" aria-label="Flag ${nm(w)} as a wrong-looking rank"><svg viewBox="0 0 18 18"><path d="M4 16.5V2M4 3h10l-2.5 3.5L14 10H4"/></svg></button></li>`).join('');
+  $('l').innerHTML=[...g.g].sort((a,b)=>a[1]-b[1]).map(([w,r,h])=>`<li class="${w===last?'last':''}"><i style="width:${Math.max(4,100-94*near(r))}%;background:${col(r)}"></i><span>${nm(w)}${h?' <small>hint</small>':''}</span><span class="r">${fmt(r)}</span><button data-w="${w}" aria-pressed="${isF(g.a,w)}" aria-label="Mark ${nm(w)} as ranked wrong"><svg viewBox="0 0 18 18"><path d="M4 16.5V2M4 3h10l-2.5 3.5L14 10H4"/></svg></button></li>`).join('');
   if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${nm(g.a)}</h2>${g.p===undefined?'':`<p class="big">${points(g.p)}</p>`}${g.rec?'<p><b>Your best score yet!</b></p>':''}<p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${g.v===2?`</p><div class="pips">${pips(tally(g).st)}</div><p>${(y=>`Rings ${fmt(y.rings)}${d==='won'?`, bullseye ${fmt(y.bull)}, speed bonus ${fmt(y.speed)}`:''}${y.m>1?`, all times ${y.m} for ${LV[g.l]}`:''}.`)(tally(g))}`:''}${m!=='set'&&T.top>(g.p||0)?` Your best score is <b>${fmt(T.top)}</b>.`:''}</p>${m!=='set'&&T.n?`<div class="st">${stats()}</div>`:''}<div class="row">${m==='free'?'<button class="y" id="again">Next word</button><button id="eh">Home</button>':m==='set'?'<button class="y" id="eh">Home</button><button id="again">Set a word</button>':'<button class="y" id="eh">Home</button>'}</div><p>Closest words: ${O.slice(1,80).filter(shown).slice(0,12).map(i=>nm(W[i])).join(', ')}</p><div><button id="copy">Copy result</button><button id="pass">Send this word to a friend</button><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(nm(g.a))}" target="_blank" rel="noopener">What does it mean?</a></div>`;
     $('eh').onclick=home;if(m==='free')$('again').onclick=()=>playFree(1);if(m==='set')$('again').onclick=()=>{S.set=null;go('set')};
     $('pass').onclick=e=>send(g.a,e.currentTarget);
@@ -279,7 +292,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=15,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=16,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
