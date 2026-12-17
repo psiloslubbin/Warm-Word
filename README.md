@@ -6,6 +6,7 @@ Plain static files with no build step. If you change a file, raise the version n
 
 ## Credits
 
-- Word vectors: GloVe (Pennington, Socher, Manning; Public Domain Dedication and License), via the MIT-licensed `wink-embeddings-sg-100d` package
+- Word vectors: a blend of Explosion's `en_vectors` (CC0), from the spaCy `en_core_web_lg` package (MIT), and GloVe (Public Domain Dedication and License), via `wink-embeddings-sg-100d` (MIT)
+- Synonym links: WordNet 3.1, Copyright 2011 by Princeton University, used under the WordNet License
 - Word list: `an-array-of-english-words` (MIT), ordered with `wordfreq` data (CC BY-SA 4.0)
 - Font: Rubik (SIL Open Font License)
