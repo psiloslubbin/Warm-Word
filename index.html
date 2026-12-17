@@ -35,6 +35,8 @@ nav button{background:none;padding:0 4px}nav [aria-pressed=true]{background:#fff
 #rules{background:#fff;color:var(--ink);border-radius:18px;padding:16px 18px;margin-top:12px}
 #rules p{margin:0 0 10px}#rules ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
 #rules li{border-radius:10px;padding:6px 12px;font-weight:500}
+#upd{display:flex;flex-wrap:wrap;gap:8px}#rules #ver{margin:10px 0 0;font-size:15px}
+#new-v{position:fixed;z-index:5;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));max-width:480px;margin:auto;background:#fff;color:var(--ink);border-radius:18px;padding:10px 10px 10px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-weight:500;box-shadow:0 6px 24px #0006}
 #bar{position:sticky;top:0;z-index:2;background:var(--bg);padding-block:max(12px,env(safe-area-inset-top)) 8px;margin-top:calc(12px - max(12px,env(safe-area-inset-top)))}
 form{display:flex;gap:8px;margin:0}form input{flex:1;background:#fff;color:var(--ink);padding:0 16px;font-size:18px;font-weight:500;height:52px}
 form button{height:52px}::placeholder{color:#5b6390;opacity:1}
@@ -44,7 +46,7 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--cold)">Above 1,000: cold</li></ul>
 <p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 100, 150, then 200. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are scored, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, you choose the level.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. If a ranking looks wrong, tap the flag next to it.</p>
-<button id="ok">Got it</button></section></div>
+<div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button></div><p id="ver" role="status"></p></section></div>
 <div id="bar"><div class="in"><form id="f"><input id="w" placeholder="Type a word" aria-label="Your guess" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button class="y" id="go" disabled>Guess</button></form><div id="say" role="status">Loading words</div></div></div>
 <style>
 main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom))!important}
@@ -72,6 +74,7 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 <div class="in"><section id="sent" hidden></section></div>
 <main class="in"><svg id="t" viewBox="-101 -101 202 202" role="img" aria-label="Target showing how close your guesses are"></svg>
 <div style="display:grid;gap:12px"><section id="end" hidden></section><div id="act"><button id="hint">Hint</button><button id="quit">Give up</button></div><p id="c"></p><ol id="l"></ol><div id="fl" hidden><span id="fn"></span><button id="fc">Copy list</button><button id="fx">Clear</button></div></div></main>
+<div id="new-v" role="status" hidden><span>Update ready</span><button class="y" id="ref">Refresh</button></div>
 <script>
 {
 const $=i=>document.getElementById(i),K='warmword1',SIZE=4119221;
@@ -204,6 +207,21 @@ async function start(d){
     len=new Float32Array(N);for(let i=0;i<N;i++){let q=0;for(let k=0;k<200;k++)q+=V[i*200+k]**2;len[i]=Math.sqrt(q)}
     W=w;$('go').disabled=false;const l=fromLink();go(S.mode||'daily');if(l==='bad')say("That link didn't work. Ask for a new one, or play this word.")}
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
-start();if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+start();
+// Updates: keep VER equal to the number in sw.js
+const VER=7,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+if(sw){
+  const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
+  sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
+  $('ref').onclick=refresh;
+  const joined=sw.register('sw.js',{updateViaCache:'none'}).then(r=>reg=r).catch(()=>null);
+  $('chk').onclick=async()=>{if(ready)return refresh();const b=$('chk');b.disabled=true;tell('Checking for updates');
+    try{await joined;if(!reg)throw 0;const q=await fetch('sw.js?t='+Date.now(),{cache:'no-store'});if(!q.ok)throw 0;const live=+(await q.text()).match(/warmword-v(\d+)/)[1];await reg.update();const n=reg.installing||reg.waiting;
+      if(n){tell('Downloading the update');n.addEventListener('statechange',()=>{if(n.state==='redundant'&&!ready){b.disabled=false;tell("The download didn't finish. Try again.")}});return}
+      if(!ready){b.disabled=false;tell(live>VER?`Version ${live} is on its way. Try again in a few minutes.`:`You have the latest version (${VER}).`)}}
+    catch{b.disabled=false;tell("Couldn't check. Make sure you're online and try again.")}};
+  // also look when the app comes back to the front, at most every half hour
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&reg&&Date.now()-seen>18e5){seen=Date.now();reg.update().catch(()=>{})}});
+}
 }
 </script></body></html>
