@@ -29,7 +29,7 @@ nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;backgroun
 nav button{background:none;padding:0 4px}nav [aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 </style>
 <header class="in"><h1>Warm Word</h1><button id="help" aria-label="How to play" aria-expanded="false">?</button></header>
-<div class="in"><nav aria-label="Game mode"><button id="m-daily">Today</button><button id="m-free">Endless</button><button id="m-set">Set a word</button></nav></div>
+<div class="in"><nav aria-label="Game mode"><button id="m-daily">Today</button><button id="m-free">Endless</button><button id="m-set">Set a word</button></nav><div id="lv" role="group" aria-label="Difficulty" hidden></div></div>
 <style>
 #rules{background:#fff;color:var(--ink);border-radius:18px;padding:16px 18px;margin-top:12px}
 #rules p{margin:0 0 10px}#rules ul{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
@@ -42,7 +42,7 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <div class="in"><section id="rules" hidden>
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--cold)">Above 1,000: cold</li></ul>
-<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p>
+<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, you choose the level.</p>
 <button id="ok">Got it</button></section></div>
 <div id="bar"><div class="in"><form id="f"><input id="w" placeholder="Type a word" aria-label="Your guess" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="go" maxlength="24"><button class="y" id="go" disabled>Guess</button></form><div id="say" role="status">Loading words</div></div></div>
 <style>
@@ -53,7 +53,8 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 #act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #end{background:#fff;color:var(--ink);border-radius:18px;padding:18px}
 #end h2{font-size:32px;line-height:1.05;margin:0 0 6px;overflow-wrap:anywhere}#end p{margin:0 0 12px}
-#end div{display:flex;flex-wrap:wrap;gap:8px}#end b{font-weight:700}
+#end div{display:flex;flex-wrap:wrap;gap:8px}#end b{font-weight:700}#end a{color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center;padding:0 6px}
+#lv{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}#lv button{flex:1 1 auto;padding:0 8px;font-size:15px}#lv [aria-pressed=true]{background:#fff;color:var(--ink);font-weight:700}
 #l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #l li{position:relative;overflow:hidden;border-radius:12px;background:var(--pale);color:var(--ink);display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-weight:500}
 #l i{position:absolute;inset:0 auto 0 0}#l span{position:relative;overflow-wrap:anywhere}#l .r{font-weight:700;font-variant-numeric:tabular-nums}
@@ -65,13 +66,14 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 <div style="display:grid;gap:12px"><section id="end" hidden></section><div id="act"><button id="hint">Hint</button><button id="quit">Give up</button></div><p id="c"></p><ol id="l"></ol></div></main>
 <script>
 {
-const $=i=>document.getElementById(i),K='warmword1',SIZE=2417603;
+const $=i=>document.getElementById(i),K='warmword1',SIZE=4084714;
+const LV=['Easy','Medium','Hard','Expert'],DAY=[3,0,1,1,2,2,3];
 let W,I,F,A,V,len,N=17000,R=null,Rfor='',O,S={mode:'daily',stats:{}},armed=0,setting=false;
 const day=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,15))/864e5)};
 const col=r=>r<=10?'var(--core)':r<=100?'var(--hot)':r<=1000?'var(--warm)':'var(--cold)';
 const near=r=>Math.log(r)/Math.log(N),rad=r=>13+86*near(r),fmt=n=>n.toLocaleString('en-US');
 const plural=(n,w)=>n+' '+w+(n===1?'':/s$/.test(w)?'es':'s');
-const fresh=a=>({a,g:[],h:0,done:''});
+const fresh=(a,l)=>({a,l,g:[],h:0,done:''});
 const G=()=>S[S.mode];
 const say=t=>$('say').textContent=t;
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
@@ -102,22 +104,26 @@ function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
   for(const m of['daily','free','set'])$('m-'+m).setAttribute('aria-pressed',S.mode===m);
   $('w').placeholder=set?'Choose a secret word':'Type a word';$('w').setAttribute('aria-label',set?'Secret word':'Your guess');$('go').textContent=set?'Hide it':'Guess';
   const on=g&&!set,d=on&&g.done;$('bar').hidden=!!d;$('act').hidden=!on||!!d;$('end').hidden=!d;
+  $('lv').hidden=S.mode!=='free';$('lv').innerHTML=['Mixed',...LV].map((x,i)=>`<button data-l="${i-1}" aria-pressed="${(S.lv??-1)===i-1}">${x}</button>`).join('');
   $('hint').textContent=on?`Hint (${3-g.h} left)`:'';$('hint').disabled=on&&g.h>=3;$('quit').textContent='Give up';armed=0;
   if(!on){$('c').textContent='';$('l').innerHTML='';const k=S.set;S.set=null;draw();S.set=k;return}
-  const n=g.g.filter(x=>!x[2]).length;$('c').textContent=g.g.length?plural(n,'guess')+(g.h?', '+plural(g.h,'hint'):''):'No guesses yet. Start anywhere: animal, food, house, music.';
+  const n=g.g.filter(x=>!x[2]).length;const tag=LV[g.l]?LV[g.l]+' word. ':'';$('c').textContent=tag+(g.g.length?plural(n,'guess')+(g.h?', '+plural(g.h,'hint'):''):'No guesses yet. Start anywhere: animal, food, house, feeling.');
   const last=g.g[g.g.length-1]?.[0];
   $('l').innerHTML=[...g.g].sort((a,b)=>a[1]-b[1]).map(([w,r,h])=>`<li class="${w===last?'last':''}"><i style="width:${Math.max(4,100-94*near(r))}%;background:${col(r)}"></i><span>${w}${h?' <small>hint</small>':''}</span><span class="r">${fmt(r)}</span></li>`).join('');
-  if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${g.a}</h2><p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${m==='daily'?` Daily streak: <b>${T.streak||0}</b>, best <b>${T.best||0}</b>. A new word arrives at midnight.`:''}</p><p>Closest words: ${O.slice(1,13).map(i=>W[i]).join(', ')}</p><div><button class="y" id="again">${m==='set'?'Set another word':m==='free'?'New word':'Play endless'}</button><button id="copy">Copy result</button></div>`;
-    $('again').onclick=()=>{if(m==='set'){S.set=null;go('set')}else{if(m==='free'||!S.free||S.free.done)S.free=fresh(pick());go('free')}};
+  if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${g.a}</h2><p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${m==='daily'?` Daily streak: <b>${T.streak||0}</b>, best <b>${T.best||0}</b>. A new word arrives at midnight.`:''}</p><p>Closest words: ${O.slice(1,13).map(i=>W[i]).join(', ')}</p><div><button class="y" id="again">${m==='set'?'Set another word':m==='free'?'New word':'Play endless'}</button><button id="copy">Copy result</button><a href="https://en.wiktionary.org/wiki/${g.a}" target="_blank" rel="noopener">What does it mean?</a></div>`;
+    $('again').onclick=()=>{if(m==='set'){S.set=null;go('set')}else{if(m==='free'||!S.free||S.free.done)S.free=freeWord();go('free')}};
     $('copy').onclick=async()=>{const c=[0,0,0,0];g.g.forEach(x=>c[x[1]<=10?0:x[1]<=100?1:x[1]<=1000?2:3]++);
-      const t=`Warm Word${m==='daily'?' #'+g.n:''}: ${d==='won'?'solved in '+plural(n,'guess'):'gave up after '+plural(n,'guess')}, ${plural(g.h,'hint')}\n`+['🟥','🟧','🟨','🟦'].map((e,i)=>`${e} ${c[i]}`).join('  ');
+      const t=`Warm Word${m==='daily'?' #'+g.n:''}${LV[g.l]?' ('+LV[g.l]+')':''}: ${d==='won'?'solved in '+plural(n,'guess'):'gave up after '+plural(n,'guess')}, ${plural(g.h,'hint')}\n`+['🟥','🟧','🟨','🟦'].map((e,i)=>`${e} ${c[i]}`).join('  ');
       try{await navigator.clipboard.writeText(t);$('copy').textContent='Copied'}catch{$('copy').textContent="Couldn't copy"}}}
   draw()}
-const pick=()=>{let a;do a=A[Math.random()*A.length|0];while(a===S.free?.a||a===S.daily?.a);return a};
+const freeWord=()=>{const l=S.lv>=0?S.lv:Math.random()*4|0,u=S.used||[];let o=A[l].filter(w=>!u.includes(w)&&w!==S.daily?.a);if(!o.length)o=A[l];
+  const a=o[Math.random()*o.length|0];S.used=[...u,a].slice(-9000);return fresh(a,l)};
+// Today's word gets harder through the week. Each level walks its own shuffled list.
+const daily=n=>{const d=new Date(),l=DAY[d.getDay()],w=Math.floor((n+1)/7),k={0:[w],1:[w*2+(d.getDay()===3)],2:[w*2+(d.getDay()===5)],3:[w*2+(d.getDay()===0)]}[l][0],L=A[l];return{...fresh(L[((k%L.length)+L.length)%L.length],l),n}};
 function go(m){S.mode=m;setting=false;const n=day();
-  if(S.daily?.n!==n)S.daily={...fresh(A[((n%A.length)+A.length)%A.length]),n};
-  if(!S.free)S.free=fresh(pick());
-  const g=G();if(g)rank(g.a);$('w').value='';
+  if(S.daily?.n!==n)S.daily=daily(n);
+  if(!S.free)S.free=freeWord();
+  const g=G();if(g){rank(g.a);for(const x of g.g)if(I.has(x[0]))x[1]=R[I.get(x[0])]}$('w').value='';
   say(!g?'Pick a word in secret, then hand over the phone.':g.g.length?'Carry on where you left off.':m==='set'?'Word hidden. Start guessing.':"What's the secret word?");save();show()}
 function finish(how){const g=G(),T=S.stats;g.done=how;
   if(S.mode==='daily'){T.streak=how==='won'?(T.last===g.n-1?T.streak||0:0)+1:0;if(how==='won')T.last=g.n;T.best=Math.max(T.best||0,T.streak)}
@@ -132,11 +138,12 @@ $('f').onsubmit=e=>{e.preventDefault();if(!W)return;const t=$('w').value.trim().
   const old=G().g.find(x=>x[0]===w);if(old)return say(`You already tried ${w}. It's ${fmt(old[1])}.`);
   add(w)};
 $('hint').onclick=()=>{const g=G();if(g.h>=3)return;g.h++;const best=Math.min(1000,...g.g.map(x=>x[1])),had=new Set(g.g.map(x=>x[0]));
-  const ok=r=>r>1&&r<best&&O[r-1]<9000&&!had.has(W[O[r-1]]),m=Math.max(2,best>>1);
-  for(let d=0;d<best;d++)for(const r of[m-d,m+d])if(ok(r))return add(W[O[r-1]],1);
+  const ok=r=>r>1&&r<best&&O[r-1]<lim&&!had.has(W[O[r-1]]),m=Math.max(2,best>>1);
+  let lim;for(lim of[14000,N])for(let d=0;d<best;d++)for(const r of[m-d,m+d])if(ok(r))return add(W[O[r-1]],1);
   g.k=(g.k||0)+1;say(`So close. It starts with “${g.a.slice(0,g.k)}” and has ${g.a.length} letters.`);save();show()};
 $('quit').onclick=()=>{if(armed)return finish('lost');armed=1;$('quit').textContent='Tap again to reveal';setTimeout(()=>{if(armed){armed=0;$('quit').textContent='Give up'}},3000)};
 for(const m of['daily','free','set'])$('m-'+m).onclick=()=>W&&go(m);
+$('lv').onclick=e=>{const l=e.target.dataset.l;if(!W||l==null)return;S.lv=+l;const g=S.free;if(!g.g.length||g.done){S.free=freeWord();go('free')}else{save();show();say(`Your next word will be ${l<0?'mixed':LV[l].toLowerCase()}. Finish this one first.`)}};
 const rules=o=>{$('rules').hidden=!o;$('help').setAttribute('aria-expanded',o)};
 $('help').onclick=()=>rules($('rules').hidden);$('ok').onclick=()=>rules(false);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&W&&S.mode==='daily'&&S.daily.n!==day())go('daily')});
@@ -146,7 +153,7 @@ async function start(d){
   try{const r=await fetch('words.json');if(!r.ok)throw 0;const rd=r.body.getReader(),b=[];let n=0;
     for(;;){const{done,value}=await rd.read();if(done)break;b.push(value);n+=value.length;say(`Loading words, ${Math.min(99,n/SIZE*100|0)}%`)}
     const j=Object.assign({},...JSON.parse(await new Blob(b).text()));
-    const w=j.words.split(' ');N=w.length;I=new Map(w.map((x,i)=>[x,i]));F=new Map(j.forms.split(' ').map(x=>{const[a,k]=x.split(':');return[a,+k]}));A=j.answers.split(' ');
+    const w=j.words.split(' ');N=w.length;I=new Map(w.map((x,i)=>[x,i]));F=new Map(j.forms.split(' ').map(x=>{const[a,k]=x.split(':');return[a,+k]}));A=j.levels.map(x=>x.split(' '));
     const s=atob(j.vectors);V=new Int8Array(s.length);for(let i=0;i<s.length;i++)V[i]=s.charCodeAt(i);
     len=new Float32Array(N);for(let i=0;i<N;i++){let q=0;for(let k=0;k<100;k++)q+=V[i*100+k]**2;len[i]=Math.sqrt(q)}
     W=w;$('go').disabled=false;go(S.mode||'daily')}
