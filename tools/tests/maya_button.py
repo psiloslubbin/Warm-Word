@@ -10,6 +10,6 @@ try:
   for _ in range(8):
     if 'left' in g.inner_text('#hint') and g.is_enabled('#hint'):g.click('#hint')
   print(g.inner_text('#hint'),'fits',g.evaluate("[...document.querySelectorAll('#act button')].every(b=>b.scrollWidth<=b.clientWidth)"));g.click('#quit');print(g.inner_text('#quit'),g.evaluate("document.getElementById('quit').scrollWidth<=document.getElementById('quit').clientWidth"));time.sleep(3.2);g.screenshot(path='b.png')
-  g.click('#maya');g.wait_for_selector('#wash',state='hidden');time.sleep(.3);g.mouse.move(5,400);g.screenshot(path='c.png');print(g.get_attribute('#maya','aria-checked'));g.click('#back');time.sleep(.3);g.screenshot(path='d.png')
-  g.click('#h-maya');g.wait_for_selector('#wash',state='hidden');print(g.inner_text('#ms'),g.evaluate('document.documentElement.scrollWidth'));b.close()
+  g.click('#maya');g.wait_for_selector('#wash',state='hidden');time.sleep(.3);g.mouse.move(5,400);g.screenshot(path='c.png');print(g.get_attribute('#maya','aria-checked'));g.click('#back');time.sleep(.5);g.screenshot(path='d.png')
+  g.click('#h-maya');g.wait_for_selector('#wash',state='hidden');print(g.get_attribute('#h-maya','aria-checked'),g.evaluate('document.documentElement.scrollWidth'));b.close()
 finally:s.kill()

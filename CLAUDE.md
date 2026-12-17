@@ -42,8 +42,8 @@ The owner may paste a list that starts "Warm Word rankings that felt wrong". Tho
 - Level multiplies everything: Easy 1, Medium 1.5, Hard 2, Expert 3. Giving up keeps the rings won.
 - Hints: up to 8, each a word 5 to 15% of the way across the target, never more. A hint wins nothing and forfeits rings it reaches first. None in red; there the first letter can be bought for half the bullseye.
 - Modes: Today (Easy Monday, Medium Tuesday and Wednesday, Hard Thursday and Friday, Expert on the weekend), Endless, and Set a word, which makes a link with the word lightly scrambled. Set words are rated by how common they are and never add to the total.
-- Maya Mode: the spray bottle button. Hints and letters are free and unlimited until red, then letters up to half the word. Separate total. Once a word uses a free hint it stays a Maya word. Turning it on sprays eight random puffs, swells the foam and squeegees to a mint theme; turning it off splats mud. The face becomes Maya: Mexican, brown skin, long loose dark hair, round black glasses, gold earrings, and a big grin when a word is solved.
+- Free hints: the spray bottle button. It has no name on screen: the owner wants only the icon, so never print one (the code calls it `maya`). Hints and letters are free and unlimited until red, then letters up to half the word. Separate total. Once a word uses a free hint it stays a free-hints word. Turning it on sprays eight random puffs, swells the foam and squeegees to a mint theme; turning it off splats mud. The face becomes a girl: Mexican, brown skin, long loose dark hair, round black glasses, gold earrings, and a big grin when a word is solved.
 
 ## Ideas not built yet
 
-Sentence clues for Maya Mode, past daily words, a hard-limit Darts mode, separate scoring for each meaning of a word, and checking the level lists by how hard words are to guess rather than how common they are.
+Sentence clues for the spray bottle mode, past daily words, a hard-limit Darts mode, separate scoring for each meaning of a word, and checking the level lists by how hard words are to guess rather than how common they are.
