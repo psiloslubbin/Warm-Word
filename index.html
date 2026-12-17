@@ -94,9 +94,9 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 <div id="new-v" role="status" hidden><span>Update ready</span><button class="y" id="ref">Refresh</button></div>
 <script>
 {
-const $=i=>document.getElementById(i),K='warmword1',SIZE=4203946;
+const $=i=>document.getElementById(i),K='warmword1',SIZE=4327173;
 const LV=['Easy','Medium','Hard','Expert'],DAY=[3,0,1,1,2,2,3];
-let H,W,I,F,A,V,len,N=17000,R=null,Rfor='',O,S={mode:'daily',stats:{}},armed=0,setting=false;
+let CP=new Set(),H,W,I,F,A,V,len,N=17000,R=null,Rfor='',O,S={mode:'daily',stats:{}},armed=0,setting=false;
 const day=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,15))/864e5)};
 const col=r=>r<=10?'var(--core)':r<=100?'var(--hot)':r<=1000?'var(--warm)':'var(--cold)';
 const near=r=>Math.log(r)/Math.log(N),rad=r=>13+86*near(r),fmt=n=>n.toLocaleString('en-US');
@@ -118,6 +118,8 @@ function fromLink(){const m=location.hash.match(/^#c-([a-z]{3,30})$/);if(!m)retu
 async function send(w,b){const t="I set you a word in Warm Word. Can you guess it?",u=linkTo(w),old=b.textContent;
   if(navigator.share&&HOME.startsWith(location.origin))try{await navigator.share({text:t,url:u});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t+' '+u);b.textContent='Link copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent=old,2500)}
+const SP={iphone:'iPhone',youtube:'YouTube',playstation:'PlayStation',mcdonalds:"McDonald's"};
+const nm=w=>SP[w]||(I&&CP.has(I.get(w))?w[0].toUpperCase()+w.slice(1):w);
 let view='home';
 const say=t=>{$('say').textContent=t;if(view==='home')$('hs').textContent=t};
 const streak=()=>S.stats.last>=day()-1?S.stats.streak||0:0;
@@ -128,7 +130,7 @@ function home(){const n=day(),T=S.stats;if(S.daily?.n!==n)S.daily=daily(n);setVi
   if(S.set?.done)S.set=null;
   const d=S.daily,f=S.free,x=S.set,mid=new Date();mid.setHours(24,0,0,0);const m=Math.ceil((mid-Date.now())/6e4),next=m>=60?Math.floor(m/60)+' h'+(m%60?' '+m%60+' min':''):m+' min';
   $('h1').textContent='Warm Word';$('hs').textContent='';$('pts').textContent=points(T.pts||0);
-  $('ds').textContent=d.done?`${d.done==='won'?`Solved in ${plural(guesses(d),'guess')}`:`It was ${d.a}`}. Next word in ${next}.`:d.g.length?`${LV[d.l]?LV[d.l]+', ':''}${plural(guesses(d),'guess')} so far. Continue.`:`${LV[d.l]||'New'} word, ready to play`;
+  $('ds').textContent=d.done?`${d.done==='won'?`Solved in ${plural(guesses(d),'guess')}`:`It was ${nm(d.a)}`}. Next word in ${next}.`:d.g.length?`${LV[d.l]?LV[d.l]+', ':''}${plural(guesses(d),'guess')} so far. Continue.`:`${LV[d.l]||'New'} word, ready to play`;
   const mid2=f&&!f.done&&f.g.length;
   $('fs').textContent=mid2?`${LV[f.l]?LV[f.l]+' word, ':''}${plural(guesses(f),'guess')} so far`:'Play as many as you like';
   $('h-free').textContent=mid2?'Continue':'Play';$('h-new').hidden=!mid2;
@@ -157,7 +159,7 @@ function draw(){const g=view==='home'?{g:[],done:'won'}:G(),last=g&&g.g[g.g.leng
   const pts=g&&W?g.g.filter(x=>x[1]>1).map(x=>{const t=ang(x[0]),r=rad(x[1]);return{w:x[0],k:x[1],x:Math.cos(t)*r*.97,y:Math.sin(t)*r*.97}}):[];
   pts.forEach(p=>{const n=last&&p.w===last[0];h+=`<circle class="d" ${n?'id="new"':''} cx="${p.x}" cy="${p.y}" r="${n?4:2.6}" fill="${n?'#fff':'var(--ink)'}" stroke="var(--ink)" stroke-width="1.6"/>`});
   const lab=[],L=last?last[0]:'';[...pts].sort((p,q)=>(q.w===L)-(p.w===L)||p.k-q.k).slice(0,12).forEach(p=>{const w=p.w.length*3.7+2,x=Math.max(-99+w/2,Math.min(99-w/2,p.x)),y=p.y>-88?p.y-6:p.y+10;
-    if(Math.hypot(x,y)<17||lab.length>6||lab.some(q=>Math.abs(q.x-x)<(q.w+w)/2&&Math.abs(q.y-y)<7.5))return;lab.push({x,y,w});h+=`<text x="${x}" y="${y}" text-anchor="middle">${p.w}</text>`});
+    if(Math.hypot(x,y)<17||lab.length>6||lab.some(q=>Math.abs(q.x-x)<(q.w+w)/2&&Math.abs(q.y-y)<7.5))return;lab.push({x,y,w});h+=`<text x="${x}" y="${y}" text-anchor="middle">${nm(p.w)}</text>`});
   const s=last?1.7:0,ex=Math.cos(a)*s,ey=Math.sin(a)*s,e=3.1+(1-best)*1.3;
   h+=`<path d="M-13 2C-14-8-6-13 1-13 9-13 14-6 13 2 13 10 7 13 0 13-7 13-12 10-13 2Z" fill="#fff" stroke="var(--ink)" stroke-width="1.6"/>`;
   for(const x of[-4.6,4.6])h+=won==='won'?`<path d="M${x-2.6}-1q2.6-4 5.2 0" fill="none" stroke="var(--ink)" stroke-width="1.7" stroke-linecap="round"/>`:`<circle cx="${x}" cy="-2" r="${e}" fill="#fff" stroke="var(--ink)" stroke-width="1.1"/><circle cx="${x+ex}" cy="${-2+ey}" r="1.6" fill="var(--ink)"/>`;
@@ -167,14 +169,14 @@ const isF=(a,w)=>(S.flags||[]).some(f=>f.a===a&&f.w===w);
 function flags(){const n=(S.flags||[]).length;$('fl').hidden=!n;$('fn').textContent=n===1?'1 ranking flagged':n+' rankings flagged'}
 $('l').onclick=e=>{const b=e.target.closest('button');if(!b)return;const g=G(),w=b.dataset.w,on=!isF(g.a,w);S.flags=S.flags||[];
   if(on)S.flags.push({a:g.a,w,r:g.g.find(x=>x[0]===w)[1]});else S.flags=S.flags.filter(f=>!(f.a===g.a&&f.w===w));
-  b.setAttribute('aria-pressed',on);if(!g.done)say(on?`Flagged ${w}.`:`Removed the flag on ${w}.`);save();flags()};
-$('fc').onclick=async()=>{const b=$('fc');try{await navigator.clipboard.writeText('Warm Word rankings that felt wrong\n'+S.flags.map(f=>`Secret: ${f.a}. Guess: ${f.w}, ranked ${fmt(f.r)}`).join('\n'));b.textContent='Copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy list',2500)};
+  b.setAttribute('aria-pressed',on);if(!g.done)say(on?`Flagged ${nm(w)}.`:`Removed the flag on ${nm(w)}.`);save();flags()};
+$('fc').onclick=async()=>{const b=$('fc');try{await navigator.clipboard.writeText('Warm Word rankings that felt wrong\n'+S.flags.map(f=>`Secret: ${nm(f.a)}. Guess: ${nm(f.w)}, ranked ${fmt(f.r)}`).join('\n'));b.textContent='Copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent='Copy list',2500)};
 let fxa=0,fxt,qt;$('fx').onclick=()=>{clearTimeout(fxt);if(fxa){S.flags=[];fxa=0;$('fx').textContent='Clear';save();show()}else{fxa=1;$('fx').textContent='Tap again';fxt=setTimeout(()=>{fxa=0;$('fx').textContent='Clear'},3000)}};
 function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
   $('h1').textContent=S.mode==='daily'?'Today':S.mode==='free'?'Endless':g?.c?'Challenge':'Set a word';
   $('w').placeholder=set?'Choose a secret word':'Type a word';$('w').setAttribute('aria-label',set?'Secret word':'Your guess');$('go').textContent=set?'Set it':'Guess';
   const wait=!!g?.wait&&!set,on=g&&!set&&!wait,d=on&&g.done;$('bar').hidden=!!d||wait;$('sent').hidden=!wait;$('t').style.display=wait?'none':'';flags();
-  if(wait){$('sent').innerHTML=`<h2>${g.a}</h2><p>Send a link so someone can guess it on their own phone, or hide it and hand over yours.</p><div><button class="y" id="s1">Send link</button><button id="s2">Hide it and play here</button><button id="s3">Change word</button></div>`;
+  if(wait){$('sent').innerHTML=`<h2>${nm(g.a)}</h2><p>Send a link so someone can guess it on their own phone, or hide it and hand over yours.</p><div><button class="y" id="s1">Send link</button><button id="s2">Hide it and play here</button><button id="s3">Change word</button></div>`;
     $('s1').onclick=e=>send(g.a,e.currentTarget);$('s2').onclick=()=>{g.wait=0;go('set')};$('s3').onclick=()=>{S.set=null;go('set');$('w').focus()}}
   $('t').classList.toggle('small',!!d);$('act').hidden=!on||!!d;$('end').hidden=!d;
   const cost=on&&g.h<3?score(g)-score(g,g.h+1):0;$('pts').textContent=points(S.stats.pts||0);
@@ -182,8 +184,8 @@ function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
   if(!on){$('c').textContent='';$('l').innerHTML='';const k=S.set;S.set=null;draw();S.set=k;return}
   const n=g.g.filter(x=>!x[2]).length;const tag=LV[g.l]?LV[g.l]+' word. ':'';$('c').textContent=tag+(g.g.length?plural(n,'guess')+(g.h?', '+plural(g.h,'hint'):'')+(g.done?'':`. Worth ${points(score(g))}`):`Worth ${points(score(g))}.`+' No guesses yet. Start anywhere: animal, food, house, feeling.');
   const last=g.g[g.g.length-1]?.[0];
-  $('l').innerHTML=[...g.g].sort((a,b)=>a[1]-b[1]).map(([w,r,h])=>`<li class="${w===last?'last':''}"><i style="width:${Math.max(4,100-94*near(r))}%;background:${col(r)}"></i><span>${w}${h?' <small>hint</small>':''}</span><span class="r">${fmt(r)}</span><button data-w="${w}" aria-pressed="${isF(g.a,w)}" aria-label="Flag ${w} as a wrong-looking rank"><svg viewBox="0 0 18 18"><path d="M4 16.5V2M4 3h10l-2.5 3.5L14 10H4"/></svg></button></li>`).join('');
-  if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${g.a}</h2>${g.p===undefined?'':`<p class="big">${points(g.p)}</p>`}${g.rec?'<p><b>Your best score yet!</b></p>':''}<p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${m!=='set'&&T.top>(g.p||0)?` Your best score is <b>${fmt(T.top)}</b>.`:''}</p>${m!=='set'&&T.n?`<div class="st">${stats()}</div>`:''}<div class="row">${m==='free'?'<button class="y" id="again">Next word</button><button id="eh">Home</button>':m==='set'?'<button class="y" id="eh">Home</button><button id="again">Set a word</button>':'<button class="y" id="eh">Home</button>'}</div><p>Closest words: ${O.slice(1,80).filter(shown).slice(0,12).map(i=>W[i]).join(', ')}</p><div><button id="copy">Copy result</button><button id="pass">Send this word to a friend</button><a href="https://en.wiktionary.org/wiki/${g.a}" target="_blank" rel="noopener">What does it mean?</a></div>`;
+  $('l').innerHTML=[...g.g].sort((a,b)=>a[1]-b[1]).map(([w,r,h])=>`<li class="${w===last?'last':''}"><i style="width:${Math.max(4,100-94*near(r))}%;background:${col(r)}"></i><span>${nm(w)}${h?' <small>hint</small>':''}</span><span class="r">${fmt(r)}</span><button data-w="${w}" aria-pressed="${isF(g.a,w)}" aria-label="Flag ${nm(w)} as a wrong-looking rank"><svg viewBox="0 0 18 18"><path d="M4 16.5V2M4 3h10l-2.5 3.5L14 10H4"/></svg></button></li>`).join('');
+  if(d){const T=S.stats,m=S.mode;$('end').innerHTML=`<h2>${nm(g.a)}</h2>${g.p===undefined?'':`<p class="big">${points(g.p)}</p>`}${g.rec?'<p><b>Your best score yet!</b></p>':''}<p>${d==='won'?`You found it in ${plural(n,'guess')}${g.h?' with '+plural(g.h,'hint'):''}.`:'That was the secret word.'}${m!=='set'&&T.top>(g.p||0)?` Your best score is <b>${fmt(T.top)}</b>.`:''}</p>${m!=='set'&&T.n?`<div class="st">${stats()}</div>`:''}<div class="row">${m==='free'?'<button class="y" id="again">Next word</button><button id="eh">Home</button>':m==='set'?'<button class="y" id="eh">Home</button><button id="again">Set a word</button>':'<button class="y" id="eh">Home</button>'}</div><p>Closest words: ${O.slice(1,80).filter(shown).slice(0,12).map(i=>nm(W[i])).join(', ')}</p><div><button id="copy">Copy result</button><button id="pass">Send this word to a friend</button><a href="https://en.wiktionary.org/wiki/${encodeURIComponent(nm(g.a))}" target="_blank" rel="noopener">What does it mean?</a></div>`;
     $('eh').onclick=home;if(m==='free')$('again').onclick=()=>playFree(1);if(m==='set')$('again').onclick=()=>{S.set=null;go('set')};
     $('pass').onclick=e=>send(g.a,e.currentTarget);
     $('copy').onclick=async()=>{const c=[0,0,0,0];g.g.forEach(x=>c[x[1]<=10?0:x[1]<=100?1:x[1]<=1000?2:3]++);
@@ -206,12 +208,12 @@ function finish(how){const g=G(),T=S.stats;g.done=how;g.p=how==='won'?score(g):0
   save();show();scrollTo(0,0)}
 function add(w,h){const g=G(),r=R[I.get(w)];g.g.push(h?[w,r,1]:[w,r]);
   if(r===1)return finish('won');
-  say(`${h?'Hint: ':''}${w} is ${fmt(r)}. ${r<=10?'Burning hot!':r<=100?'Hot.':r<=1000?'Warm.':'Cold.'}`);save();show()}
-$('f').onsubmit=e=>{e.preventDefault();if(!W)return;const t=$('w').value.trim().toLowerCase();if(!t)return;
-  const w=look(t);if(!w){const y=/^[a-z]+$/.test(t)?typo(t):'';return say(/\s/.test(t)?'One word at a time, please.':`That isn't in my word list.${y?` Did you mean ${y}?`:''}`)}
+  say(`${h?'Hint: ':''}${nm(w)} is ${fmt(r)}. ${r<=10?'Burning hot!':r<=100?'Hot.':r<=1000?'Warm.':'Cold.'}`);save();show()}
+$('f').onsubmit=e=>{e.preventDefault();if(!W)return;const t=$('w').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'');if(!t)return;
+  const w=look(t);if(!w){const y=/^[a-z]+$/.test(t)?typo(t):'';return say(/\s/.test(t)?'One word at a time, please. Names with a space, like New York, are not in the game.':`That isn't in my word list.${y?` Did you mean ${nm(y)}?`:''}`)}
   $('w').value='';
   if(S.mode==='set'&&!S.set){S.set={...fresh(w),wait:1};$('w').blur();return go('set')}
-  const old=G().g.find(x=>x[0]===w);if(old)return say(`You already tried ${w}. It's ${fmt(old[1])}.`);
+  const old=G().g.find(x=>x[0]===w);if(old)return say(`You already tried ${nm(w)}. It's ${fmt(old[1])}.`);
   add(w)};
 // A hint is a well-known word, clearly tied to the answer, closer than your best guess.
 let known;
@@ -219,7 +221,7 @@ const kin=(a,b)=>{const n=Math.min(5,a.length-1,b.length);return a.slice(0,n)===
 function hintFor(g){const a=g.a,best=Math.min(N,...g.g.map(x=>x[1])),had=new Set(g.g.map(x=>x[0]));
   known=known||new Map(A.flatMap((l,i)=>l.map(w=>[w,i])));
   const top=Math.min([120,45,15][g.h],Math.max(2,best>>1)),lo=Math.max(2,top/3|0);let win,ws=-1e9;
-  const look=(x,y)=>{for(let r=x;r<=y;r++){const i=O[r-1],w=W[i];if(r>=best||had.has(w)||!shown(i)||kin(a,w))continue;
+  const look=(x,y)=>{for(let r=x;r<=y;r++){const i=O[r-1],w=W[i];if(r>=best||had.has(w)||!shown(i)||CP.has(i)&&!CP.has(I.get(a))||kin(a,w))continue;
     const k=known.get(w),v=-Math.log2(i+600)-(k===undefined?1.5:k*.35)-Math.log2(r)*.5;if(v>ws)ws=v,win=w}};
   look(lo,top);if(!win)look(2,best-1);return win}
 $('hint').onclick=()=>{const g=G();if(g.h>=3)return;const w=hintFor(g);g.h++;if(w)return add(w,1);
@@ -239,7 +241,7 @@ async function start(d){
     const j=Object.assign({},...JSON.parse(await new Blob(b).text()));
     const w=j.words.split(' ');N=w.length;I=new Map(w.map((x,i)=>[x,i]));F=new Map(j.forms.split(' ').map(x=>{const[a,k]=x.split(':');return[a,+k]}));A=j.levels.map(x=>x.split(' '));
     const s=atob(j.vectors);V=new Int8Array(s.length*2);for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);V[2*i]=(c&15)-8;V[2*i+1]=(c>>4)-8}
-    H=new Set(j.hide.split(' ').map(Number));
+    CP=new Set(j.caps.split(' ').map(Number));H=new Set(j.hide.split(' ').map(Number));
     len=new Float32Array(N);for(let i=0;i<N;i++){let q=0;for(let k=0;k<200;k++)q+=V[i*200+k]**2;len[i]=Math.sqrt(q)}
     W=w;$('go').disabled=false;const l=fromLink(),T=S.stats;
     if(T.n===undefined)for(const g of[S.daily,S.free])if(g?.done){T.n=(T.n||0)+1;if(g.done==='won'){T.w=(T.w||0)+1;T.gs=(T.gs||0)+guesses(g)}}
@@ -247,7 +249,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=9,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=10,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
