@@ -44,7 +44,7 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <div class="in"><section id="rules" hidden>
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--cold)">Above 1,000: cold</li></ul>
-<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 100, 150, then 200. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are scored, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. If a ranking looks wrong, tap the flag next to it.</p>
+<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 100, 150, then 200. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are rated and scored the same way, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. It's rated from Easy to Expert, mostly by how common the word is. If a ranking looks wrong, tap the flag next to it.</p>
 <div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button></div><p id="ver" role="status"></p></section></div>
 <style>
 #home{display:grid;gap:12px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
@@ -74,7 +74,7 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 #act{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 #end,#sent{background:#fff;color:var(--ink);border-radius:18px;padding:18px}
 #end h2,#sent h2{font-size:32px;line-height:1.05;margin:0 0 6px;overflow-wrap:anywhere}#end p,#sent p{margin:0 0 12px}
-#end div,#sent div{display:flex;flex-wrap:wrap;gap:8px}#end b{font-weight:700}#end .big{font-size:24px;font-weight:700;line-height:1.2;margin-bottom:4px}#end a{color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center;padding:0 6px}
+#end div,#sent div{display:flex;flex-wrap:wrap;gap:8px}#end b{font-weight:700}#end .big,#sent .big{font-size:24px;font-weight:700;line-height:1.2;margin-bottom:4px}#end a{color:var(--ink);font-weight:500;min-height:44px;display:flex;align-items:center;padding:0 6px}
 #l{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 #l li{position:relative;overflow:hidden;border-radius:12px;background:var(--pale);color:var(--ink);display:flex;justify-content:space-between;gap:12px;padding:10px 14px;font-weight:500}
 #l i{position:absolute;inset:0 auto 0 0}#l span{position:relative;overflow-wrap:anywhere}#l .r{font-weight:700;font-variant-numeric:tabular-nums}
@@ -96,7 +96,7 @@ main{display:grid;gap:14px;padding-bottom:calc(40px + env(safe-area-inset-bottom
 {
 const $=i=>document.getElementById(i),K='warmword1',SIZE=4327173;
 const LV=['Easy','Medium','Hard','Expert'],DAY=[3,0,1,1,2,2,3];
-let CP=new Set(),H,W,I,F,A,V,len,N=17000,R=null,Rfor='',O,S={mode:'daily',stats:{}},armed=0,setting=false;
+let SETS,CP=new Set(),H,W,I,F,A,V,len,N=17000,R=null,Rfor='',O,S={mode:'daily',stats:{}},armed=0,setting=false;
 const day=()=>{const d=new Date();return Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(2026,11,15))/864e5)};
 const col=r=>r<=10?'var(--core)':r<=100?'var(--hot)':r<=1000?'var(--warm)':'var(--cold)';
 const near=r=>Math.log(r)/Math.log(N),rad=r=>13+86*near(r),fmt=n=>n.toLocaleString('en-US');
@@ -109,13 +109,18 @@ const points=n=>fmt(n)+(n===1?' point':' points');
 const HOME=/github\.io$/.test(location.hostname)||/^localhost$/.test(location.hostname)?location.origin+location.pathname:'https://psiloslubbin.github.io/Warm-Word/';
 const mix=(w,d)=>[...w].map((c,i)=>String.fromCharCode(97+(c.charCodeAt(0)-97+d*(i*7+w.length*3+5)%26+26)%26)).join('');
 const sum=w=>String.fromCharCode(97+[...w].reduce((a,c,i)=>a+c.charCodeAt(0)*(i+3),0)%26);
+// Difficulty of any word: its own level if it has one, otherwise how common it is, with cut
+// points that match the levels. Little grammar words are common but hard to guess by meaning.
+const STOP=new Set('the to and of in is that for you it on with was this be as are have at not he by from but my we or your an so all his they me one if can will just like about up what out when more no do who were their there which her get been she how some them also now other our its than only into him after then any us these back well go because way where very much most even may really here did too being why off before still never many those such something same every both am between around always since own another under during again without each must against ever someone until let few however done already yet everything anything nothing enough once though less later actually whole together per maybe within able often given become several almost else anyone along yeah probably due either whether rather yourself myself among although quite non near gonna sometimes himself across instead especially above perhaps itself various upon whatever cannot themselves towards toward whose whom nor onto herself yours via unless hence thus else oneself ourselves yourselves somehow somewhat anyway everybody somebody nobody neither besides despite throughout wherever whenever therefore meanwhile otherwise does has had having would could should might ought shall let got'.split(' '));
+const rate=w=>{for(let l=0;l<4;l++)if((SETS=SETS||A.map(x=>new Set(x)))[l].has(w))return l;if(STOP.has(w))return 2;const i=I.get(w);return i<830?0:i<7350?1:i<14500?2:3};
+const aLv=l=>(l===0||l===3?'an ':'a ')+LV[l].toLowerCase();
 const linkTo=w=>HOME+'#c-'+mix(w,1)+sum(w);
 function fromLink(){const m=location.hash.match(/^#c-([a-z]{3,30})$/);if(!m)return;
   const w=mix(m[1].slice(0,-1),-1),ok=sum(w)===m[1].slice(-1)&&I.has(w);
   try{history.replaceState(null,'',location.pathname+location.search)}catch{}
   if(!ok)return 'bad';
   if(!(S.set?.c&&S.set.a===w))S.set={...fresh(w),c:1};S.mode='set';return 'ok'}
-async function send(w,b){const t="I set you a word in Warm Word. Can you guess it?",u=linkTo(w),old=b.textContent;
+async function send(w,b){const t=`I set you ${aLv(rate(w))} word in Warm Word. Can you guess it?`,u=linkTo(w),old=b.textContent;
   if(navigator.share&&HOME.startsWith(location.origin))try{await navigator.share({text:t,url:u});return}catch(e){if(e.name==='AbortError')return}
   try{await navigator.clipboard.writeText(t+' '+u);b.textContent='Link copied'}catch{b.textContent="Couldn't copy"}setTimeout(()=>b.textContent=old,2500)}
 const SP={iphone:'iPhone',youtube:'YouTube',playstation:'PlayStation',mcdonalds:"McDonald's"};
@@ -135,7 +140,7 @@ function home(){const n=day(),T=S.stats;if(S.daily?.n!==n)S.daily=daily(n);setVi
   $('fs').textContent=mid2?`${LV[f.l]?LV[f.l]+' word, ':''}${plural(guesses(f),'guess')} so far`:'Play as many as you like';
   $('h-free').textContent=mid2?'Continue':'Play';$('h-new').hidden=!mid2;
   $('lv').innerHTML=['Mixed',...LV].map((t,i)=>`<button data-l="${i-1}" aria-pressed="${(S.lv??-1)===i-1}">${t}</button>`).join('');
-  $('ss').textContent=!x?'Pick one and send a friend a link':x.wait?'Your word is ready to send':x.c?'A friend set you a word. Play it.':'Game in progress. Continue.';
+  $('ss').textContent=!x?'Pick one and send a friend a link':x.wait?'Your word is ready to send':x.c?`A friend set you ${x.l===undefined?'a':aLv(x.l)} word. Play it.`:'Game in progress. Continue.';
   for(const b of['h-daily','h-free','h-set'])$(b).disabled=false;
   $('hst').hidden=!T.n;if(T.n)$('hst').innerHTML=stats();
   save();draw()}
@@ -176,7 +181,7 @@ function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
   $('h1').textContent=S.mode==='daily'?'Today':S.mode==='free'?'Endless':g?.c?'Challenge':'Set a word';
   $('w').placeholder=set?'Choose a secret word':'Type a word';$('w').setAttribute('aria-label',set?'Secret word':'Your guess');$('go').textContent=set?'Set it':'Guess';
   const wait=!!g?.wait&&!set,on=g&&!set&&!wait,d=on&&g.done;$('bar').hidden=!!d||wait;$('sent').hidden=!wait;$('t').style.display=wait?'none':'';flags();
-  if(wait){$('sent').innerHTML=`<h2>${nm(g.a)}</h2><p>Send a link so someone can guess it on their own phone, or hide it and hand over yours.</p><div><button class="y" id="s1">Send link</button><button id="s2">Hide it and play here</button><button id="s3">Change word</button></div>`;
+  if(wait){$('sent').innerHTML=`<h2>${nm(g.a)}</h2><p class="big">${LV[g.l]} word</p><p>Worth up to ${points(score(g))}. Send a link so someone can guess it on their own phone, or hide it and hand over yours.</p><div><button class="y" id="s1">Send link</button><button id="s2">Hide it and play here</button><button id="s3">Change word</button></div>`;
     $('s1').onclick=e=>send(g.a,e.currentTarget);$('s2').onclick=()=>{g.wait=0;go('set')};$('s3').onclick=()=>{S.set=null;go('set');$('w').focus()}}
   $('t').classList.toggle('small',!!d);$('act').hidden=!on||!!d;$('end').hidden=!d;
   const cost=on&&g.h<3?score(g)-score(g,g.h+1):0;$('pts').textContent=points(S.stats.pts||0);
@@ -199,8 +204,8 @@ const daily=n=>{const d=new Date(),l=DAY[d.getDay()],w=Math.floor((n+1)/7),k={0:
 function go(m){setView('game');S.mode=m;setting=false;const n=day();
   if(S.daily?.n!==n)S.daily=daily(n);
   if(!S.free)S.free=freeWord();
-  const g=G();if(g){rank(g.a);for(const x of g.g)if(I.has(x[0]))x[1]=R[I.get(x[0])]}$('w').value='';
-  say(!g?'Pick a word, then send a link or hand over your phone.':g.g.length?'Carry on where you left off.':m==='set'?g.c?'Someone set you this word. What is it?':'Word hidden. Start guessing.':"What's the secret word?");save();show()}
+  const g=G();if(g&&g.l===undefined&&!g.g.length&&!g.done)g.l=rate(g.a);if(g){rank(g.a);for(const x of g.g)if(I.has(x[0]))x[1]=R[I.get(x[0])]}$('w').value='';
+  say(!g?'Pick a word, then send a link or hand over your phone.':g.g.length?'Carry on where you left off.':m==='set'?g.c?`Someone set you ${aLv(g.l)} word. What is it?`:'Word hidden. Start guessing.':"What's the secret word?");save();show()}
 function finish(how){const g=G(),T=S.stats;g.done=how;g.p=how==='won'?score(g):0;
   if(S.mode!=='set'){T.n=(T.n||0)+1;if(how==='won'){T.w=(T.w||0)+1;T.gs=(T.gs||0)+guesses(g)}
     T.pts=(T.pts||0)+g.p;if(g.p>(T.top||0)){g.rec=!!T.top;T.top=g.p}}
@@ -249,7 +254,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=10,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=11,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
