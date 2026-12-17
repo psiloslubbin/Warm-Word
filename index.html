@@ -44,7 +44,7 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <div class="in"><section id="rules" hidden>
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--cold)">Above 1,000: cold</li></ul>
-<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 3 hints a game.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 100, 150, then 200. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are rated and scored the same way, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. It's rated from Easy to Expert, mostly by how common the word is. If a ranking looks wrong, tap the flag next to it.</p>
+<p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. You get 8 hints a game. Each one is a word that takes you 5 to 15% of the way across the target, never more. If you're already right next to the answer, you get a letter instead.</p><p>Points: every word starts at 1,000. A wrong guess costs 10, and hints cost 20, 30, 50, 70, 110, 160, 240, then 360. Medium words are worth 1.5 times as much, Hard 2 times and Expert 3 times, costs included. Solving it always earns at least a tenth of the starting points; giving up earns none. Words people set are rated and scored the same way, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level on the home page.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. It's rated from Easy to Expert, mostly by how common the word is. If a ranking looks wrong, tap the flag next to it.</p>
 <div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button></div><p id="ver" role="status"></p></section></div>
 <style>
 #home{display:grid;gap:12px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
@@ -103,7 +103,7 @@ const near=r=>Math.log(r)/Math.log(N),rad=r=>13+86*near(r),fmt=n=>n.toLocaleStri
 const plural=(n,w)=>n+' '+w+(n===1?'':/s$/.test(w)?'es':'s');
 const fresh=(a,l)=>({a,l,g:[],h:0,done:''});
 const G=()=>S[S.mode];
-const MULT=[1,1.5,2,3],HCOST=[0,100,250,450];
+const MULT=[1,1.5,2,3],HINTS=[20,30,50,70,110,160,240,360],HCOST=HINTS.reduce((a,c)=>[...a,a[a.length-1]+c],[0]),HMAX=HINTS.length;
 const score=(g,h=g.h)=>Math.max(100,1000-10*g.g.filter(x=>!x[2]&&x[1]>1).length-HCOST[h])*(MULT[g.l]||1);
 const points=n=>fmt(n)+(n===1?' point':' points');
 const HOME=/github\.io$/.test(location.hostname)||/^localhost$/.test(location.hostname)?location.origin+location.pathname:'https://psiloslubbin.github.io/Warm-Word/';
@@ -184,8 +184,8 @@ function show(){const g=G(),set=S.mode==='set'&&(!g||setting);
   if(wait){$('sent').innerHTML=`<h2>${nm(g.a)}</h2><p class="big">${LV[g.l]} word</p><p>Worth up to ${points(score(g))}. Send a link so someone can guess it on their own phone, or hide it and hand over yours.</p><div><button class="y" id="s1">Send link</button><button id="s2">Hide it and play here</button><button id="s3">Change word</button></div>`;
     $('s1').onclick=e=>send(g.a,e.currentTarget);$('s2').onclick=()=>{g.wait=0;go('set')};$('s3').onclick=()=>{S.set=null;go('set');$('w').focus()}}
   $('t').classList.toggle('small',!!d);$('act').hidden=!on||!!d;$('end').hidden=!d;
-  const cost=on&&g.h<3?score(g)-score(g,g.h+1):0;$('pts').textContent=points(S.stats.pts||0);
-  $('hint').textContent=on?`Hint${cost?' \u2212'+fmt(cost):''} (${3-g.h} left)`:'';$('hint').disabled=on&&g.h>=3;$('quit').textContent='Give up';armed=0;
+  const cost=on&&g.h<HMAX?score(g)-score(g,g.h+1):0;$('pts').textContent=points(S.stats.pts||0);
+  $('hint').textContent=on?`Hint${cost?' \u2212'+fmt(cost):''} (${HMAX-g.h} left)`:'';$('hint').disabled=on&&(g.h>=HMAX||!!g.x);$('quit').textContent='Give up';armed=0;
   if(!on){$('c').textContent='';$('l').innerHTML='';const k=S.set;S.set=null;draw();S.set=k;return}
   const n=g.g.filter(x=>!x[2]).length;const tag=LV[g.l]?LV[g.l]+' word. ':'';$('c').textContent=tag+(g.g.length?plural(n,'guess')+(g.h?', '+plural(g.h,'hint'):'')+(g.done?'':`. Worth ${points(score(g))}`):`Worth ${points(score(g))}.`+' No guesses yet. Start anywhere: animal, food, house, feeling.');
   const last=g.g[g.g.length-1]?.[0];
@@ -220,17 +220,20 @@ $('f').onsubmit=e=>{e.preventDefault();if(!W)return;const t=$('w').value.trim().
   if(S.mode==='set'&&!S.set){S.set={...fresh(w),wait:1};$('w').blur();return go('set')}
   const old=G().g.find(x=>x[0]===w);if(old)return say(`You already tried ${nm(w)}. It's ${fmt(old[1])}.`);
   add(w)};
-// A hint is a well-known word, clearly tied to the answer, closer than your best guess.
+// A hint is a familiar word that moves you 5 to 15% of the way across the target, never more.
 let known;
 const kin=(a,b)=>{const n=Math.min(5,a.length-1,b.length);return a.slice(0,n)===b.slice(0,n)||a.includes(b)||b.includes(a)};
 function hintFor(g){const a=g.a,best=Math.min(N,...g.g.map(x=>x[1])),had=new Set(g.g.map(x=>x[0]));
   known=known||new Map(A.flatMap((l,i)=>l.map(w=>[w,i])));
-  const top=Math.min([120,45,15][g.h],Math.max(2,best>>1)),lo=Math.max(2,top/3|0);let win,ws=-1e9;
-  const look=(x,y)=>{for(let r=x;r<=y;r++){const i=O[r-1],w=W[i];if(r>=best||had.has(w)||!shown(i)||CP.has(i)&&!CP.has(I.get(a))||kin(a,w))continue;
-    const k=known.get(w),v=-Math.log2(i+600)-(k===undefined?1.5:k*.35)-Math.log2(r)*.5;if(v>ws)ws=v,win=w}};
-  look(lo,top);if(!win)look(2,best-1);return win}
-$('hint').onclick=()=>{const g=G();if(g.h>=3)return;const w=hintFor(g);g.h++;if(w)return add(w,1);
-  g.k=(g.k||0)+1;say(`So close. It starts with “${g.a.slice(0,g.k)}” and has ${g.a.length} letters.`);save();show()};
+  const b=near(best),at=x=>Math.exp(x*Math.log(N));let win,ws;
+  const scan=(lo,hi)=>{ws=-1e9;win='';for(let r=Math.max(2,Math.ceil(at(lo)-1e-6));r<=Math.min(best-1,Math.floor(at(hi)+1e-6));r++){const i=O[r-1],w=W[i];if(had.has(w)||!shown(i)||CP.has(i)&&!CP.has(I.get(a))||kin(a,w))continue;
+    const k=known.get(w),v=-Math.log2(i+600)-(k===undefined?1.5:k*.35);if(v>ws)ws=v,win=w}return win};
+  const t=b-(.05+Math.random()*.1);
+  return scan(Math.max(b-.15,t-.015),Math.min(b-.05,t+.015))||scan(b-.15,b-.05)||scan(b-.05,b)}
+$('hint').onclick=()=>{const g=G();if(g.h>=HMAX||g.x)return;const w=hintFor(g);
+  if(w){const was=near(Math.min(N,...g.g.map(x=>x[1])));g.h++;add(w,1);const c=Math.round((was-near(R[I.get(w)]))*100);say($('say').textContent+` ${Math.max(1,c)}% closer.`);return}
+  // nothing sits between you and the answer: give letters instead, up to half the word
+  g.h++;g.k=(g.k||0)+1;if(g.k>=Math.ceil(g.a.length/2))g.x=1;say(`So close. It starts with “${nm(g.a).slice(0,g.k)}” and has ${g.a.length} letters.`);save();show()};
 $('quit').onclick=()=>{clearTimeout(qt);if(armed)return finish('lost');armed=1;$('quit').textContent='Tap again to reveal';qt=setTimeout(()=>{if(armed){armed=0;$('quit').textContent='Give up'}},3000)};
 $('back').onclick=()=>W&&home();$('h-daily').onclick=()=>go('daily');$('h-set').onclick=()=>go('set');$('h-free').onclick=()=>playFree();$('h-new').onclick=()=>playFree(1);
 $('lv').onclick=e=>{const l=e.target.dataset.l;if(!W||l==null)return;S.lv=+l;for(const b of $('lv').children)b.setAttribute('aria-pressed',b===e.target);save()};
@@ -254,7 +257,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=11,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=12,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
