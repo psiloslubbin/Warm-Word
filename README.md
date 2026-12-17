@@ -2,7 +2,7 @@
 
 A word guessing game about meaning, not spelling. Every guess is ranked by how close it is to the secret word.
 
-Plain static files with no build step. If you change a file, raise the version number in `sw.js` so installed copies update.
+Plain static files with no build step for the game itself. The word lists, tests and upload script are in `tools/`, and `CLAUDE.md` explains how it all works. If you change a file, raise the version number in `sw.js` so installed copies update.
 
 ## Credits
 
