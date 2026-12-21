@@ -11,7 +11,7 @@ R(',viewport-fit=cover','')
 i=s.index('<meta name="description"');j=s.index('<style>',i)
 s=s[:i]+f'<meta name="claude:search" content="{ABOUT}">\n<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">\n'+s[j:]
 s,n=re.subn(r'@font-face\{[^}]*\}\n','',s);assert n==1
-R('<div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button><button id="snd" aria-pressed="true">Sound on</button></div><p id="ver" role="status"></p>','<div id="upd"><button id="ok">Got it</button><button id="snd" aria-pressed="true">Sound on</button></div>')
+R('<div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button><button id="snd" aria-pressed="true">Sound on</button></div><p id="ver" role="status"></p><p id="sndi"></p>','<div id="upd"><button id="ok">Got it</button><button id="snd" aria-pressed="true">Sound on</button></div>')
 i=s.index('<div id="new-v"');s=s[:i]+s[s.index('\n',i)+1:]
 i=s.index('start();\n// Updates');j=s.index('\n}\n</script>',i)
 s=s[:i]+'const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,view}));hot?.ready?hot.ready(start):start(hot?.data);'+s[j:]

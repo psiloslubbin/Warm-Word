@@ -47,7 +47,7 @@ The owner may paste a list that starts "Warm Word rankings that felt wrong". Tho
 
 ## Sounds
 
-- Made in code with the Web Audio API (`sfx` in `index.html`), no sound files. Notes come from one pentatonic scale, higher for hotter colors. A guess, a new ring, a hint, a letter, solving, giving up, a word not accepted, and the spray bottle (spray, foam, squeegee; mud when turned off). Off switch is **Sound on/off** under **?**, saved as `snd`. The iPhone silent switch also mutes it.
+- Made in code with the Web Audio API (`sfx` in `index.html`), no sound files. Notes come from one pentatonic scale, higher for hotter colors. A guess, a new ring, a hint, a letter, solving, giving up, a word not accepted, and the spray bottle (spray, foam, squeegee; mud when turned off). Off switch is **Sound on/off** under **?**, saved as `snd`. The iPhone silent switch also mutes it. Under ? a line shows what the phone reports about sound. Known iOS bug (WebKit 291892): Web Audio can go silent in Home Screen apps; reported fixed in iOS 26.2. Lockdown Mode may block it too. Never suggest re-adding the icon as a fix.
 
 ## Stats and tips pages
 
