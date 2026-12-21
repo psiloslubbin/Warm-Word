@@ -441,7 +441,9 @@ const rules=o=>{sndBtn();$('rules').hidden=!o;$('help').setAttribute('aria-expan
 $('help').onclick=()=>rules($('rules').hidden);
 $('snd').onclick=()=>{S.snd=S.snd===0?1:0;save();sndBtn();sfx.tap()};
 // phones only let a page make sound after a tap, so wake the sound up on the first one
-for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(S.snd!==0&&(!AC||AC.state!=='running'))ac()},{passive:true});$('ok').onclick=()=>rules(false);
+// iPhone Safari only counts some taps (the end of a touch, a click), so listen for all of them, and play a moment of silence to wake it
+const wake=()=>{if(S.snd===0||AC&&AC.state==='running')return;const c=ac();if(!c)return;try{const n=c.createBufferSource();n.buffer=c.createBuffer(1,1,22050);n.connect(c.destination);n.start(0)}catch{}};
+for(const e of['pointerdown','touchstart','touchend','click','keydown'])addEventListener(e,wake,{passive:true,capture:true});$('ok').onclick=()=>rules(false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!W)return;if(view==='home')home();else if(view==='game'&&S.mode==='daily'&&S.daily.n!==day())S.daily.done?home():go('daily')});
 addEventListener('hashchange',()=>{if(!W)return;const l=fromLink();if(l==='ok')go('set');else if(l)say("That link didn't work. Ask for a new one.")});
 draw();
@@ -461,7 +463,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=25,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=26,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
