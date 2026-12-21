@@ -45,6 +45,10 @@ The owner may paste a list that starts "Warm Word rankings that felt wrong". Tho
 - Modes: Today (Easy Monday, Medium Tuesday and Wednesday, Hard Thursday and Friday, Expert on the weekend), Endless, and Set a word, which makes a link with the word lightly scrambled. Set words are rated by how common they are and never add to the total.
 - Free hints: the spray bottle button. It has no name on screen: the owner wants only the icon, so never print one (the code calls it `maya`). Hints and letters are free and unlimited until red, then letters up to half the word. Separate total. Once a word uses a free hint it stays a free-hints word. Turning it on sprays eight random puffs, swells the foam and squeegees to a mint theme; turning it off splats mud. The face becomes a girl: Mexican, brown skin, long loose dark hair, round black glasses, gold earrings, and a big grin when a word is solved.
 
+## Sounds
+
+- Made in code with the Web Audio API (`sfx` in `index.html`), no sound files. Notes come from one pentatonic scale, higher for hotter colors. A guess, a new ring, a hint, a letter, solving, giving up, a word not accepted, and the spray bottle (spray, foam, squeegee; mud when turned off). Off switch is **Sound on/off** under **?**, saved as `snd`. The iPhone silent switch also mutes it.
+
 ## Stats and tips pages
 
 - Stats are saved twice: `stats` (since the last reset) and `all` (never cleared). Every finished Today or Endless word is counted in both by `count()`. Set words aren't counted. Resetting offers an Undo until the page is left.

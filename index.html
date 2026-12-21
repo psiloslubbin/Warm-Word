@@ -51,7 +51,7 @@ form button{height:52px}::placeholder{color:#5b6390;opacity:1}
 <p>Find the secret word by meaning, not spelling. Every guess gets a rank: 1 is the answer, 2 is the closest word to it, and so on. You have unlimited guesses.</p>
 <ul><li style="background:var(--core)">2 to 10: burning hot</li><li style="background:var(--hot)">11 to 100: hot</li><li style="background:var(--warm)">101 to 1,000: warm</li><li style="background:var(--mild)">1,001 to 5,000: lukewarm</li><li style="background:var(--cold)">Above 5,000: cold</li></ul>
 <p>The ranking comes from which words turn up in similar writing, so opposites and things that go together often rank close. </p><p><b>Rings.</b> Each color pays once, the first time one of your guesses reaches it: green 50, yellow 100, orange 200, red 300, and 500 for the bullseye, which is the answer. Leap ahead and you collect the ones you pass.</p><p><b>Hints.</b> You get up to 3. Each takes you 5 to 15% of the way across the target, but wins no points, and you lose any ring it reaches before you do. Once you're in red there are no more hints. You can buy the first letter for half the bullseye.</p><p><b>Speed bonus.</b> It starts at 500 and drops 10 with every guess or hint. You get what's left when you solve the word.</p><p><b>The spray bottle</b> scrubs the screen and makes hints free. They never take a ring or slow your speed bonus, and there's no limit until you reach red, where you get letters instead. Points go to a separate total. Once a word has used free hints, it stays that way until it's finished.</p><p>The home page has a <b>Tips</b> page on guessing well.</p><p>Medium words pay 1.5 times as much, Hard 2 times and Expert 3 times. If you give up, you keep the rings you've won. Words people set are rated and scored the same way, but don't add to your total.</p><p>Secret words can be things, feelings, actions or descriptions. Today's word gets harder through the week: easy on Monday, expert at the weekend. In Endless, pick a level and a topic on the home page. If a topic has only a few words at your level, the nearest level fills in.</p><p>Set a word lets you pick the secret word and send someone a link to guess it. It's rated from Easy to Expert, mostly by how common the word is. </p><p><b>The flag</b> next to a guess means "this ranking looks wrong". It doesn't change your score. It saves the word to a list you can copy and send to whoever looks after the game.</p>
-<div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button></div><p id="ver" role="status"></p></section></div>
+<div id="upd"><button id="ok">Got it</button><button id="chk">Check for updates</button><button id="snd" aria-pressed="true">Sound on</button></div><p id="ver" role="status"></p></section></div>
 <style>
 #home{display:grid;gap:12px;padding-bottom:calc(32px + env(safe-area-inset-bottom))}
 #ha{display:block;width:100%;height:auto;max-height:34vh;min-height:170px;margin:6px 0 2px}
@@ -309,8 +309,31 @@ const daily=n=>{const d=new Date(),l=DAY[d.getDay()],w=Math.floor((n+1)/7),k={0:
 const sync=g=>{if(g&&!g.done){if(S.maya)g.y=1;else if(!g.h&&!g.k)g.y=0}};
 function skin(){const m=view!=='game'?S.maya:G()?.y;document.body.dataset.maya=m?1:'';document.querySelectorAll('meta[name=theme-color]').forEach((e,i)=>{e.dataset.o??=e.content;e.content=m?'#dcfaf3':e.dataset.o})}
 let washing=null;
+// Sounds are made on the spot by the browser, so there are no files to download. Soft notes from one calm scale.
+let AC,OUT,NZ;
+function ac(){if(S.snd===0)return null;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();OUT=AC.createDynamicsCompressor();const v=AC.createGain();v.gain.value=.55;OUT.connect(v);v.connect(AC.destination);
+    NZ=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=NZ.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  if(AC.state!=='running')AC.resume();return AC}catch{return null}}
+// a soft struck note: a sine with a quieter overtone that fades first. bell adds the bright, slightly odd overtones of a chime
+function note(f,at=0,len=.6,vol=.25,bell=0,to){const c=ac();if(!c)return;const t=c.currentTime+.02+at,g=c.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+len);g.connect(to||OUT);
+  for(const[m,v]of bell?[[1,1],[2.76,.22],[5.4,.07]]:[[1,1],[2,.18],[4,.06]]){const o=c.createOscillator(),k=c.createGain();o.frequency.value=f*m;k.gain.setValueAtTime(v,t);if(m>1)k.gain.exponentialRampToValueAtTime(.0001,t+len*(bell?.45:.25));o.connect(k);k.connect(g);o.start(t);o.stop(t+len+.05)}}
+// a breath of filtered hiss: spray, foam, a squeegee or a splat of mud
+function hiss(at,len,f,q,vol,to,f2,type='bandpass'){const c=ac();if(!c)return;const t=c.currentTime+.02+at,n=c.createBufferSource(),b=c.createBiquadFilter(),g=c.createGain();n.buffer=NZ;b.type=type;b.frequency.setValueAtTime(f,t);if(f2)b.frequency.exponentialRampToValueAtTime(f2,t+len);b.Q.value=q;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+Math.min(.02,len/4));g.gain.exponentialRampToValueAtTime(.0001,t+len);n.connect(b);b.connect(g);g.connect(to||OUT);n.start(t,Math.random()*.4);n.stop(t+len+.05)}
+function glide(at,f,f2,len,vol,to){const c=ac();if(!c)return;const t=c.currentTime+.02+at,o=c.createOscillator(),g=c.createGain();o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f2,t+len);
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.005);g.gain.exponentialRampToValueAtTime(.0001,t+len);o.connect(g);g.connect(to||OUT);o.start(t);o.stop(t+len+.05)}
+const hz=n=>[261.63,293.66,329.63,392,440][(n%5+5)%5]*2**Math.floor(n/5),STEP=[2,4,5,7,9,12];// a pentatonic scale from middle C; one step for each color
+const sfx={
+  guess:k=>note(hz(STEP[k]),0,.55,.22),
+  ring:k=>{[STEP[k]-4,STEP[k]-2,STEP[k]].forEach((n,i)=>note(hz(n+5),i*.09,i<2?.5:1.1,.16,1))},
+  hint:()=>{note(hz(9),0,.4,.12,1);note(hz(7),.12,.7,.12,1)},
+  letter:()=>{note(hz(10),0,.5,.13,1);note(hz(12),.1,.9,.11,1)},
+  won:()=>{[5,7,9,10,12,14,15].forEach((n,i)=>note(hz(n),i*.085,i<6?.6:1.8,i<6?.15:.18,1));note(hz(0),.6,1.6,.12)},
+  lost:()=>{note(hz(4),0,.7,.16);note(hz(2),.22,1.2,.15)},
+  nope:()=>{note(146.8,0,.22,.2);note(130.8,.07,.3,.14)},
+  tap:()=>note(hz(9),0,.18,.08)};
 function wash(clean,swap){const done=()=>{swap()};
-  if(washing)washing();if(matchMedia('(prefers-reduced-motion:reduce)').matches)return done();
+  if(washing)washing();if(matchMedia('(prefers-reduced-motion:reduce)').matches){clean?sfx.letter():sfx.lost();return done()}
   const c=$('wash'),q=Math.min(2,devicePixelRatio||1),w=innerWidth,h=innerHeight,x=c.getContext('2d'),f=document.createElement('canvas'),y=f.getContext('2d'),TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a);
   c.width=f.width=w*q;c.height=f.height=h*q;x.scale(q,q);y.scale(q,q);c.hidden=false;
   const R=Math.max(w,h)/11,bl=[];for(let a=-1;a<w/R+1;a++)for(let b=-1;b<h/R+1;b++)bl.push([a*R+rnd(0,R),b*R+rnd(0,R),R*rnd(.7,1.35)]);
@@ -326,9 +349,16 @@ function wash(clean,swap){const done=()=>{swap()};
   const blob=(k,[a,b,r],g)=>{r*=g;if(clean){dot(k,a,b+r*.05,r,'#b9e8ee');dot(k,a-r*.04,b-r*.05,r*.93,'#f4feff');dot(k,a-r*.35,b-r*.38,r*.17,'#fff')}else{dot(k,a,b,r*1.1,'#5b3a1e');dot(k,a-r*.15,b-r*.2,r*.8,'#6f4a28')}};
   y.fillStyle=clean?'#f4feff':'#5b3a1e';y.fillRect(0,0,w,h);bl.forEach(b=>blob(y,b,1));
   const wipe=clean?1.9:1.5,t0=performance.now();let on=true,swapped=false,raf,st;
+  // the sounds are all booked now, on their own volume knob, so tapping to skip can hush them at once
+  const bus=ac()&&AC.createGain();if(bus){bus.connect(OUT);if(clean){shots.forEach((s,i)=>{hiss(s+.03,.2,5200+i*150,.9,.32,bus,3200);hiss(s+.05,.09,9000,1.5,.12,bus)});
+      for(let i=0;i<22;i++){const a=shots[0]+.25+Math.random()*(end-shots[0]-.2);glide(a,rnd(500,900),rnd(1300,2200),.05,.05,bus)}
+      hiss(end,wipe*.8,700,1.2,.09,bus,2600);glide(end+wipe*.15,1300,1650,.22,.035,bus);glide(end+wipe*.5,1250,1600,.25,.03,bus);
+      [12,14,16,17].forEach((n,i)=>note(hz(n),end+wipe*.62+i*.09,.6,.09,1,bus))}
+    else{hit.forEach((_,i)=>{const a=.05+i*.28;hiss(a,.32,380,.8,.5,bus,160,'lowpass');glide(a,140,55,.18,.3,bus)});hiss(end,wipe*.85,900,1,.18,bus,220);
+      [4,2].forEach((n,i)=>note(hz(n),end+wipe*.75+i*.2,.6,.12,0,bus))}}
   const flip=()=>{if(!swapped){swapped=true;swap()}};
   const stamp=()=>{if(st)return;st=1;const e=$('stamp');e.className=clean?'':'dirty';e.innerHTML=clean?'<b>99.9%</b>of hint costs removed':'<b>Ew.</b>Hints cost points again';e.hidden=false};
-  const stop=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);flip();c.hidden=true;$('stamp').hidden=true;washing=null};washing=stop;c.onpointerdown=stop;
+  const stop=()=>{if(!on)return;on=false;cancelAnimationFrame(raf);if(bus){const n=AC.currentTime;bus.gain.setValueAtTime(bus.gain.value,n);bus.gain.linearRampToValueAtTime(0,n+.15);setTimeout(()=>bus.disconnect(),300)}flip();c.hidden=true;$('stamp').hidden=true;washing=null};washing=stop;c.onpointerdown=stop;
   const bottle=(a,b,sq,m)=>{x.save();x.translate(a,b);x.scale(m,1);x.rotate(-.12+sq*.09);const u=Math.min(w,460)/400;x.scale(u,u);
     x.fillStyle='#19b5c4';x.beginPath();x.roundRect(-46,0,104,150,[22,22,16,16]);x.fill();x.fillStyle='#0d8c99';x.beginPath();x.roundRect(34,6,24,144,[0,18,16,0]);x.fill();
     x.fillStyle='#fff';x.beginPath();x.roundRect(-36,44,74,62,8);x.fill();x.fillStyle='#0d7480';x.font='800 21px Rubik,sans-serif';x.textAlign='center';x.save();x.translate(1,0);x.scale(m<0?-1:1,1);x.fillText('HINT',0,72);x.font='500 12px Rubik,sans-serif';x.fillText('cleaner',0,92);x.restore();
@@ -374,17 +404,18 @@ function count(T,g,how){const a=g.y?'my':'pts',b=g.y?'mtop':'top',n=guesses(g),w
   T.lv=T.lv||LV.map(()=>({n:0,w:0,gs:0}));const l=T.lv[g.l];if(l){l.n++;if(won){l.w++;l.gs+=n}}
   if(won){T.w=(T.w||0)+1;T.gs=(T.gs||0)+n;T.few=Math.min(T.few||1e9,n);T.dist=T.dist||BUCK.map(()=>0);T.dist[BUCK.findIndex(x=>n<=x)]++}
   if(S.mode==='daily'){T.streak=won?(T.last===g.n-1?T.streak||0:0)+1:0;if(won)T.last=g.n;T.best=Math.max(T.best||0,T.streak)}}
-function finish(how){const g=G();g.done=how;g.p=tally(g).total;g.v=2;
+function finish(how){const g=G();g.done=how;how==='won'?sfx.won():sfx.lost();g.p=tally(g).total;g.v=2;
   if(S.mode!=='set'){const t=S.stats[g.y?'mtop':'top']||0;g.rec=t>0&&g.p>t;count(S.stats,g,how);count(S.all,g,how)}
   save();show();scrollTo(0,0)}
-function add(w,h){const g=G(),r=R[I.get(w)];g.g.push(h?[w,r,1]:[w,r]);
+function add(w,h){const g=G(),r=R[I.get(w)],a=tally(g).st;g.g.push(h?[w,r,1]:[w,r]);
   if(r===1)return finish('won');
+  if(!h){const b=tally(g).st,k=b.findLastIndex((x,i)=>x===1&&a[i]!==1);k>0?sfx.ring(k-1):sfx.guess(ring(r))}
   say(`${h?'Hint: ':''}${nm(w)} is ${fmt(r)}. ${r<=10?'Burning hot!':r<=100?'Hot.':r<=1000?'Warm.':r<=5000?'Lukewarm.':'Cold.'}`);save();show()}
 $('f').onsubmit=e=>{e.preventDefault();if(!W)return;const t=$('w').value.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f'’.]/g,'');if(!t)return;
-  const w=look(t);if(!w){const y=/^[a-z]+$/.test(t)?typo(t):'';return say(/\s/.test(t)?'One word at a time. Names like New York won’t work.':`That isn't in my word list.${y?` Did you mean ${nm(y)}?`:''}`)}
+  const w=look(t);if(!w){const y=/^[a-z]+$/.test(t)?typo(t):'';sfx.nope();return say(/\s/.test(t)?'One word at a time. Names like New York won’t work.':`That isn't in my word list.${y?` Did you mean ${nm(y)}?`:''}`)}
   $('w').value='';
   if(S.mode==='set'&&!S.set){S.set={...fresh(w),wait:1};$('w').blur();return go('set')}
-  const old=G().g.find(x=>x[0]===w);if(old)return say(`You already tried ${nm(w)}. It's ${fmt(old[1])}.`);
+  const old=G().g.find(x=>x[0]===w);if(old){sfx.nope();return say(`You already tried ${nm(w)}. It's ${fmt(old[1])}.`)}
   add(w)};
 // A hint is a familiar word that moves you 5 to 15% of the way across the target, never more.
 let known;
@@ -397,16 +428,20 @@ function hintFor(g){const a=g.a,best=Math.min(N,...g.g.map(x=>x[1])),had=new Set
   const t=b-(.05+Math.random()*.1);
   return scan(Math.max(b-.15,t-.015),Math.min(b-.05,t+.015))||scan(b-.15,b-.05)||scan(b-.05,b)}
 $('hint').onclick=()=>{const g=G(),was=bestOf(g);
-  if(was<=10){if(g.k>=(g.y?Math.ceil(g.a.length/2):1))return;g.k=(g.k||0)+1;say(`It starts with “${nm(g.a).slice(0,g.k)}” and has ${g.a.length} letters.${g.y?'':' The bullseye is now worth half.'}`);save();return show()}
+  if(was<=10){if(g.k>=(g.y?Math.ceil(g.a.length/2):1))return;g.k=(g.k||0)+1;sfx.letter();say(`It starts with “${nm(g.a).slice(0,g.k)}” and has ${g.a.length} letters.${g.y?'':' The bullseye is now worth half.'}`);save();return show()}
   if(!g.y&&g.h>=HMAX)return;const w=hintFor(g);if(!w)return say('No hint fits here. Try another guess.');
-  const a=tally(g).st,r=R[I.get(w)];g.h++;add(w,1);const b=tally(g).st,lost=RN.filter((n,i)=>b[i]===2&&a[i]!==2);
+  const a=tally(g).st,r=R[I.get(w)];g.h++;sfx.hint();add(w,1);const b=tally(g).st,lost=RN.filter((n,i)=>b[i]===2&&a[i]!==2);
   say(`Hint: ${nm(w)} is ${fmt(r)}, ${Math.max(1,Math.round((near(was)-near(r))*100))}% closer.${lost.length?` No points for ${lost.join(' or ')}.`:''}${r<=10?g.y?' Only letters from here.':' No more hints in red.':''}`)};
 $('quit').onclick=()=>{clearTimeout(qt);if(armed)return finish('lost');armed=1;$('quit').textContent='Tap again';qt=setTimeout(()=>{if(armed){armed=0;$('quit').textContent='Give up'}},3000)};
 $('h-maya').onclick=$('maya').onclick=()=>W&&setMaya();$('back').onclick=()=>W&&home();$('h-daily').onclick=()=>go('daily');$('h-stats').onclick=statsPage;$('h-tips').onclick=tipsPage;$('st-all').onclick=()=>{S.tab='all';save();statsDraw()};$('st-now').onclick=()=>{S.tab='now';save();statsDraw()};$('h-set').onclick=()=>go('set');$('h-free').onclick=()=>playFree();$('h-new').onclick=()=>playFree(1);
 $('tp').onchange=e=>{S.tp=+e.target.value;save()};
 $('lv').onclick=e=>{const l=e.target.dataset.l;if(!W||l==null)return;S.lv=+l;for(const b of $('lv').children)b.setAttribute('aria-pressed',b===e.target);save()};
-const rules=o=>{$('rules').hidden=!o;$('help').setAttribute('aria-expanded',o)};
-$('help').onclick=()=>rules($('rules').hidden);$('ok').onclick=()=>rules(false);
+const sndBtn=()=>{const on=S.snd!==0;$('snd').textContent=on?'Sound on':'Sound off';$('snd').setAttribute('aria-pressed',on)};
+const rules=o=>{sndBtn();$('rules').hidden=!o;$('help').setAttribute('aria-expanded',o)};
+$('help').onclick=()=>rules($('rules').hidden);
+$('snd').onclick=()=>{S.snd=S.snd===0?1:0;save();sndBtn();sfx.tap()};
+// phones only let a page make sound after a tap, so wake the sound up on the first one
+for(const e of['pointerdown','keydown'])addEventListener(e,()=>{if(S.snd!==0&&(!AC||AC.state!=='running'))ac()},{passive:true});$('ok').onclick=()=>rules(false);
 document.addEventListener('visibilitychange',()=>{if(document.hidden||!W)return;if(view==='home')home();else if(view==='game'&&S.mode==='daily'&&S.daily.n!==day())S.daily.done?home():go('daily')});
 addEventListener('hashchange',()=>{if(!W)return;const l=fromLink();if(l==='ok')go('set');else if(l)say("That link didn't work. Ask for a new one.")});
 draw();
@@ -426,7 +461,7 @@ async function start(d){
   catch(e){console.error(e);say("The word list didn't load. Check your connection and reopen the game.")}}
 start();
 // Updates: keep VER equal to the number in sw.js
-const VER=24,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
+const VER=25,sw=navigator.serviceWorker,tell=t=>$('ver').textContent=t;tell('Version '+VER);$('chk').hidden=!sw;
 if(sw){
   const had=!!sw.controller,refresh=()=>location.reload();let reg,ready=false,seen=Date.now(),last=0;
   sw.addEventListener('controllerchange',()=>{if(!had&&!last++)return;ready=true;$('new-v').hidden=false;$('chk').disabled=false;$('chk').textContent='Refresh now';tell('Update ready. Your games and points are saved.')});
