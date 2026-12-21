@@ -30,7 +30,8 @@ def row(w):
 
 # ---- word lists
 blocked=set(rot(lines('blocked.txt')));levels=[lines(f'secret-{n}.txt') for n in('1-easy','2-medium','3-hard','4-expert')]
-names=set(lines('names.txt'));rude=rot(lines('rude.txt'));secret=[w for l in levels for w in l]
+names=set(lines('names.txt'))
+TOPICS=[];[TOPICS.append([l[3:].strip(),[]]) if l.startswith('## ') else TOPICS[-1][1].append(l.strip()) for l in open(HERE+'/topics.txt') if l.strip() and (l.startswith('## ') or not l.startswith('#'))];rude=rot(lines('rude.txt'));secret=[w for l in levels for w in l]
 twice=[w for w,n in collections.Counter(secret).items() if n>1];assert not twice,f'in more than one level: {twice}'
 want=set(lines('guesses.txt'))|set(secret)|names|set(rude)
 bad=[w for w in want if not re.fullmatch('[a-z]{2,}',w)];assert not bad,f'use plain lowercase letters: {bad}'
@@ -89,7 +90,7 @@ for w in W:
       if f not in I and f in DICT and f not in blocked and zipf(f,'en')>1.5 and rule(f)!=w:forms.setdefault(f,w)
 
 at=lambda l:' '.join(str(I[w]) for w in l if w in I)
-json.dump([dict(words=' '.join(W)),dict(forms=' '.join(f'{a}:{I[b]}' for a,b in forms.items())),dict(levels=[' '.join(l) for l in levels]),
+json.dump([dict(words=' '.join(W)),dict(forms=' '.join(f'{a}:{I[b]}' for a,b in forms.items())),dict(levels=[' '.join(l) for l in levels]),dict(topics=[[n,' '.join(w for w in ws if w in I)] for n,ws in TOPICS]),
   dict(caps=at(sorted(names))),dict(hide=at(rude)),dict(vectors=base64.b64encode(packed).decode())],open(OUT,'w'),separators=(',',':'),indent=0)
 print(f'{len(W)} words, {len(forms)} other forms, secret words by level {[len(l) for l in levels]}, {os.path.getsize(OUT)} bytes')
 
