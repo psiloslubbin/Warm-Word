@@ -75,7 +75,7 @@ const SKILLS={
  magnet:{n:'Magnet',max:3,d:'Pickup range +50%',i:'M8 4V22a14 14 0 0 0 28 0V4M4 10H12M32 10H40'},
  vigor:{n:'Vigor',max:99,d:'+20 max health, heal 40',i:'M22 6V38M6 22H38'}};
 const TIERS=['Plain','Fine','Rare'],TM=[1,2,4];
-const ITEMS=[['Nib','dmg',.08,'damage'],['Spring','rate',.05,'fire rate'],['Needle','crit',.02,'crit chance'],['Barb','critd',.15,'crit damage'],['Casing','hp',10,'max health'],['Wheel','spd',.03,'move speed'],['Lens','xp',.06,'experience'],['Thread','regen',.3,'health per second']];
+const ITEMS=[['Nib','dmg',.08,'damage'],['Spring','rate',.05,'fire rate'],['Needle','crit',.02,'crit chance'],['Barb','critd',.1,'crit damage'],['Casing','hp',10,'max health'],['Wheel','spd',.03,'move speed'],['Lens','xp',.06,'experience'],['Thread','regen',.3,'health per second']];
 const SPECIAL={
  mirror:['Mirror','Every volley also fires behind you.'],
  compass:['Compass','Every 5th volley fires 16 lines in a full circle.'],
@@ -107,7 +107,7 @@ const CLASSES={
  line:{n:'The Line',d:'All your lines become one heavy shot that carries their combined damage, plus 30%.',i:'M22 2V42',w:6,paths:{
   Beam:[['focus','Focus',3,'Your shot hits 20% harder','M22 4V40M12 14L22 4L32 14'],['reach','Reach',1,'Your shot flies further and passes through 2 more enemies','M4 40L40 4M28 4H40V16'],['burn','Burn',3,'Each hit on the same enemy adds 8% damage, up to 5 times','M22 4C30 14 34 20 34 28A12 12 0 0 1 10 28C10 22 16 18 22 4Z'],['heat','Heat',2,'Fire 15% faster','M10 14L22 6L34 14M10 26L22 18L34 26M10 38L22 30L34 38'],['laser','Laser',1,'Your shot becomes a constant beam that cuts through everything','M18 2V42M26 2V42M4 12L12 18M40 12L32 18M4 32L12 26M40 32L32 26']],
   Impact:[['weight','Weight',3,'Your shot hits 15% harder and shoves enemies back','M22 4L34 22L22 40L10 22ZM22 22V40'],['blast','Blast',1,'Your shot explodes on the first enemy it hits','M22 3V16M8 40L22 24L36 40M3 24L15 23M41 24L29 23'],['crater','Crater',3,'Explosions are 20% wider and 30% stronger','M14 22a8 8 0 1 0 16 0a8 8 0 1 0-16 0M22 2V8M22 36V42M2 22H8M36 22H42M8 8L12 12M32 32L36 36M36 8L32 12M12 32L8 36'],['fifth','Fifth Stroke',2,'Every 5th shot deals an extra 100% damage','M8 8V36M17 8V36M27 8V36M36 8V36'],['cross','Crossed Five',1,'Every 5th shot is a giant that tears across the screen for 9x damage','M9 8V36M18 8V36M26 8V36M35 8V36M2 32L42 12']],
-  Precision:[['steady','Steady',3,'+7% crit chance for your shot','M10 22a12 12 0 1 0 24 0a12 12 0 1 0-24 0M22 2V14M22 30V42M2 22H14M30 22H42'],['weak','Weak Spot',1,'Your first shot on each enemy always crits','M22 4L38 13V31L22 40L6 31V13ZM18 22a4 4 0 1 0 8 0a4 4 0 1 0-8 0'],['sever','Sever',3,'+30% crit damage','M6 38L38 6M6 22L22 6M22 38L38 22'],['finish','Finish',2,'Shots kill enemies left under 10% health. Half that for bosses','M8 8L36 36M36 8L8 36'],['domino','Domino',1,'When a crit kills, a new shot leaps to the next enemy','M3 36L13 10L22 32L31 10L41 36M41 25V36H31']]}},
+  Precision:[['steady','Steady',3,'+7% crit chance for your shot','M10 22a12 12 0 1 0 24 0a12 12 0 1 0-24 0M22 2V14M22 30V42M2 22H14M30 22H42'],['weak','Weak Spot',1,'Your first shot on each enemy always crits','M22 4L38 13V31L22 40L6 31V13ZM18 22a4 4 0 1 0 8 0a4 4 0 1 0-8 0'],['sever','Sever',3,'+20% crit damage','M6 38L38 6M6 22L22 6M22 38L38 22'],['finish','Finish',2,'Shots kill enemies left under 10% health. Half that for bosses','M8 8L36 36M36 8L8 36'],['domino','Domino',1,'When a crit kills, a new shot leaps to the next enemy','M3 36L13 10L22 32L31 10L41 36M41 25V36H31']]}},
  circle:{n:'The Circle',d:'An aura hurts everything near you, nonstop. Fire rate and Split make it stronger. Your lines do half damage.',i:'M4 22a18 18 0 1 0 36 0a18 18 0 1 0-36 0',w:3,paths:{
   Aura:[['wide','Widen',3,'Your aura is 15% wider','M16 22a6 6 0 1 0 12 0a6 6 0 1 0-12 0M4 22a18 18 0 1 0 36 0a18 18 0 1 0-36 0'],['drag','Drag',1,'Enemies inside your aura move 35% slower','M4 12H26M14 22H40M4 32H22'],['grind','Grind',3,'Your aura deals 25% more damage','M4 22a18 18 0 1 0 36 0a18 18 0 1 0-36 0M14 14L30 30M30 14L14 30'],['feast','Feast',2,'Every 10th aura kill heals 3','M22 39L6 21A9 9 0 0 1 22 12A9 9 0 0 1 38 21Z'],['all','Everywhere',1,'Your aura reaches the whole screen, at half strength past its edge','M3 3H41V41H3ZM11 22a11 11 0 1 0 22 0a11 11 0 1 0-22 0']],
   Waves:[['ripple','Ripple',3,'Every 3 seconds a wave rolls out from you','M4 14Q13 4 22 14T40 14M4 25Q13 15 22 25T40 25M4 36Q13 26 22 36T40 36'],['stun','Stun',1,'Waves stop enemies in place for a second','M12 6V38M32 6V38M12 22H32'],['swell','Swell',3,'Waves are 15% wider and 30% stronger','M18 22a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 10A16 16 0 0 0 12 34M32 10A16 16 0 0 1 32 34M5 4A25 25 0 0 0 5 40M39 4A25 25 0 0 1 39 40'],['tempo','Tempo',2,'Waves come 20% more often','M4 22a18 18 0 1 0 36 0a18 18 0 1 0-36 0M22 10V22L30 28'],['after','Aftershock',1,'Every enemy a wave kills sends out its own wave','M13 13a9 9 0 1 0 18 0a9 9 0 1 0-18 0M3 31a9 9 0 1 0 18 0a9 9 0 1 0-18 0M23 31a9 9 0 1 0 18 0a9 9 0 1 0-18 0']],
@@ -118,7 +118,7 @@ let save={ctl:'steer',found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=3;let updated=false; // keep VER equal to the number in sw.js
+const VER=4;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -132,9 +132,9 @@ function reset(isDemo){demo=isDemo;
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:10*1.25**l('heavy')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
  rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:G.sp.ruler?1e9:l('pierce'),len:G.sp.ruler?44:22,bounce:l('bounce'),burst:.15*l('burst'),
- orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2.5+b('critd'),spd:112*(1+.1*l('swift')+b('spd')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
+ orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')+b('spd')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
  S.ld=S.dmg;S.or=5;S.od=S.dmg*.8*(1+.35*T('mass'));S.os=1+.25*T('spin');S.orbit+=T('moon');if(T('big'))S.or=10;
- if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.dmg*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.3*T('sever')}
+ if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.dmg*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.2*T('sever')}
  if(G.cls=='circle'){S.ld=S.dmg*.5;S.ar=95*(1+.15*T('wide'));S.ad=S.dmg*.5*(1+.2*(S.n-1))*(1+.25*T('grind'));S.wd=S.dmg*1.5*T('ripple')*(1+.3*T('swell'));S.wr=170*(1+.15*T('swell'));S.we=3*(1-.2*T('tempo'))}}
 
 const steer=()=>save.ctl=='steer',DASH=2.4;
@@ -178,7 +178,7 @@ function drop(x,y,q,col){G.L.push({x,y,q,col,t:0})}
 function ring(x,y,r,d,c){G.O.push({x,y,r:0,max:r,d,c,seen:new Set})}
 function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
- const m=G.t/60,gain=Math.round(G.kills/10+m*8+G.bossN*20),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;store();
+ const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;store();
  mode='dead';stick=null;$('hud').hidden=true;
  show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button>`);
  $('again').onclick=tap(start);$('shopB').onclick=tap(menu)}
