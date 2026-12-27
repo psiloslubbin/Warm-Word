@@ -83,7 +83,7 @@ const SPECIAL={
  fork:['Fork','Each line splits in two on its first hit.'],
  eraser:['Eraser','Hits have a 4% chance to erase any normal enemy.'],
  draft:['Second Draft','The next time you would die, come back at half health.'],
- ruler:['Ruler','Lines are twice as long and never stop piercing.'],
+ dinner:['Dinner Time','Lines are twice as long. After its last pierce, each line forks into three.'],
  compound:['Compound','+1% damage for every 25 kills. No limit.'],
  gravity:['Gravity','Every 10 seconds, all experience flies to you.'],
  staticc:['Static','Getting hit releases a huge ring.']};
@@ -119,7 +119,7 @@ let save={ctl:'steer',found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=5;let updated=false; // keep VER equal to the number in sw.js
+const VER=6;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -132,7 +132,7 @@ function reset(isDemo){demo=isDemo;
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+4*l('sharpen'))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
- rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:G.sp.ruler?1e9:l('pierce'),len:G.sp.ruler?44:22,bounce:l('bounce'),burst:.15*l('burst'),
+ rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:l('pierce'),len:G.sp.dinner?44:22,bounce:l('bounce'),burst:.15*l('burst'),
  orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')+b('spd')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
  S.ld=S.dmg;S.or=5;S.od=S.dmg*.8*(1+.35*T('mass'));S.os=1+.25*T('spin');S.orbit+=T('moon');if(T('big'))S.or=10;
  if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.dmg*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.2*T('sever')}
@@ -157,9 +157,11 @@ function hurt(e,d,small,src){if(e.hp<=0)return;const T=G.tr,main=src=='main',cr=
  e.hp-=d;if(src!='aura')e.hit=.08;G.dealt+=d;
  if(G.N.length<70&&(src!='aura'||c>1||R()<.3))G.N.push({x:e.x+R()*14-7,y:e.y-e.r,s:fmt(d),c,t:.6});
  if(e.hp<=0){kill(e,small);
-  if(main&&c&&T.domino){const n=near(e.x,e.y,240);if(n)line(e.x,e.y,Math.atan2(n.y-e.y,n.x-e.x),{main:1,dmg:S.main,p:0,b:0,fk:false,life:.6,seen:new Set([e])})}
+  if(main&&c&&T.domino){const n=near(e.x,e.y,240);if(n)line(e.x,e.y,Math.atan2(n.y-e.y,n.x-e.x),{main:1,tine:1,dmg:S.main,p:0,b:0,fk:false,life:.6,seen:new Set([e])})}
   if(src=='wave'&&T.after&&G.O.length<50)wave(e.x,e.y,75,S.wd*.6);
   if(src=='aura'&&T.feast&&++G.fed%10==0)G.hp=Math.min(S.hp,G.hp+3*T.feast)}}
+// Dinner Time: three prongs at half damage, which pierce as far as Pierce allows
+function tines(x,y,a,d,main,seen){for(const s of[-.4,0,.4])line(x,y,a+s,{tine:1,boom:1,main,dmg:d*.5,p:S.pierce,b:0,fk:false,life:.6,seen:new Set(seen)})}
 function wave(x,y,r,d){ring(x,y,r,d);G.O.at(-1).src='wave'}
 // The Line's shot. Every 5th can be special.
 function shoot(a){const T=G.tr,five=G.shots%5==0,m=five?1+(T.fifth||0):1;
@@ -298,7 +300,8 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  // laser
  if(G.tr.laser){if(aim){if(G.beam===null)G.beam=G.face;const q=Math.atan2(Math.sin(G.face-G.beam),Math.cos(G.face-G.beam));G.beam+=clamp(q,-7*dt,7*dt)}else G.beam=null;
   if(G.beam!==null&&(G.tick-=dt)<=0){G.tick=.1;const d=S.main*S.rate*.1*1.25*(1+.15*(S.bounce+Math.min(4,S.pierce)))*G.surge;let boom=G.tr.blast&&G.boomed!=G.vol;
-   for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z;let hit=null,hm=1e9;for(const e of [...G.E]){const x=e.x-G.x,y=e.y-G.y,al=x*c+y*n;if(al>0&&al<full&&Math.abs(y*c-x*n)<e.r+7){if(al<hm){hm=al;hit=e}if(G.tr.weight){e.kx+=c*30*G.tr.weight*9/e.r;e.ky+=n*30*G.tr.weight*9/e.r}hurt(e,d,0,'main')}}
+   for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z;let hit=null,hm=1e9,last=null,lm=0;for(const e of [...G.E]){const x=e.x-G.x,y=e.y-G.y,al=x*c+y*n;if(al>0&&al<full&&Math.abs(y*c-x*n)<e.r+7){if(al<hm){hm=al;hit=e}if(al>lm){lm=al;last=e}if(G.tr.weight){e.kx+=c*30*G.tr.weight*9/e.r;e.ky+=n*30*G.tr.weight*9/e.r}hurt(e,d,0,'main')}}
+    if(G.sp.dinner&&last&&G.tined!=G.vol*z){G.tined=G.vol*z;tines(last.x,last.y,G.beam+(z<0?Math.PI:0),S.main,1,[last])}
     if(boom&&hit){boom=false;G.boomed=G.vol;blast(hit.x,hit.y)}}}}
  // aura and waves
  if(G.cls=='circle'){if((G.tick-=dt)<=0){G.tick=1/(S.rate*1.6);for(const e of [...G.E]){const d=Math.hypot(e.x-G.x,e.y-G.y)-e.r;if(d<S.ar)hurt(e,S.ad,0,'aura');else if(G.tr.all&&d<full)hurt(e,S.ad*.5,0,'aura')}}
@@ -306,9 +309,9 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  // lines
  for(const b of [...G.B]){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   around(b.x,b.y,e=>{if(e.hp<=0||b.seen.has(e)||(e.x-b.x)**2+(e.y-b.y)**2>(e.r+(b.w||5))**2)return;b.seen.add(e);const kb=.12*9/e.r*(b.main?1+.6*(G.tr.weight||0):1);e.kx+=b.vx*kb;e.ky+=b.vy*kb;hurt(e,b.dmg,b.small,b.main&&'main');if(b.main&&G.tr.blast&&!b.boom){b.boom=1;blast(b.x,b.y)}
-   const a=Math.atan2(b.vy,b.vx);if(b.fk){b.fk=false;for(const s of[-.5,.5])line(b.x,b.y,a+s,{life:.5,dmg:b.dmg*.5,p:0,b:0,fk:false,seen:new Set(b.seen)})}
+   const a=Math.atan2(b.vy,b.vx);if(b.fk){b.fk=false;for(const s of[-.5,.5])line(b.x,b.y,a+s,{tine:1,life:.5,dmg:b.dmg*.5,p:0,b:0,fk:false,seen:new Set(b.seen)})}
    if(b.b>0){const n=near(b.x,b.y,190,b.seen);if(n){b.b--;const q=Math.atan2(n.y-b.y,n.x-b.x);b.vx=Math.cos(q)*480;b.vy=Math.sin(q)*480;b.life=Math.max(b.life,.45);return true}}
-   if(b.p-->0)return;b.life=0;return true})}
+   if(b.p-->0)return;b.life=0;if(G.sp.dinner&&!b.tine&&!b.small)tines(b.x,b.y,a,b.dmg,b.main,b.seen);return true})}
  // orbit, pulse, rings
  G.orb+=dt*2.7*S.os;if(G.tr.saturn){for(const e of [...G.E])if(e.oh<=0&&Math.abs(Math.hypot(e.x-G.x,e.y-G.y)-64)<e.r+S.or){e.oh=.3/S.os;hurt(e,S.od*(1+.35*S.orbit))}}
  else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit,x=G.x+Math.cos(a)*64,y=G.y+Math.sin(a)*64;around(x,y,e=>{if(e.oh<=0&&(e.x-x)**2+(e.y-y)**2<(e.r+S.or+2)**2){e.oh=.35/S.os;hurt(e,S.od)}})}
