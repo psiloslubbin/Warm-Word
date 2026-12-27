@@ -83,7 +83,7 @@ const SPECIAL={
  fork:['Fork','Each line splits in two on its first hit.'],
  eraser:['Eraser','Hits have a 4% chance to erase any normal enemy.'],
  draft:['Second Draft','The next time you would die, come back at half health.'],
- dinner:['Dinner Time','Lines are twice as long. After its last pierce, each line forks into three.'],
+ dinner:['Dinner Time','Lines are twice as long. After its last pierce, each line forks into three at full damage. Then each of those forks again.',.25],
  compound:['Compound','+1% damage for every 25 kills. No limit.'],
  gravity:['Gravity','Every 10 seconds, all experience flies to you.'],
  staticc:['Static','Getting hit releases a huge ring.']};
@@ -119,7 +119,7 @@ let save={ctl:'steer',found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=6;let updated=false; // keep VER equal to the number in sw.js
+const VER=7;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -157,11 +157,11 @@ function hurt(e,d,small,src){if(e.hp<=0)return;const T=G.tr,main=src=='main',cr=
  e.hp-=d;if(src!='aura')e.hit=.08;G.dealt+=d;
  if(G.N.length<70&&(src!='aura'||c>1||R()<.3))G.N.push({x:e.x+R()*14-7,y:e.y-e.r,s:fmt(d),c,t:.6});
  if(e.hp<=0){kill(e,small);
-  if(main&&c&&T.domino){const n=near(e.x,e.y,240);if(n)line(e.x,e.y,Math.atan2(n.y-e.y,n.x-e.x),{main:1,tine:1,dmg:S.main,p:0,b:0,fk:false,life:.6,seen:new Set([e])})}
+  if(main&&c&&T.domino){const n=near(e.x,e.y,240);if(n)line(e.x,e.y,Math.atan2(n.y-e.y,n.x-e.x),{main:1,tine:2,dmg:S.main,p:0,b:0,fk:false,life:.6,seen:new Set([e])})}
   if(src=='wave'&&T.after&&G.O.length<50)wave(e.x,e.y,75,S.wd*.6);
   if(src=='aura'&&T.feast&&++G.fed%10==0)G.hp=Math.min(S.hp,G.hp+3*T.feast)}}
-// Dinner Time: three prongs at half damage, which pierce as far as Pierce allows
-function tines(x,y,a,d,main,seen){for(const s of[-.4,0,.4])line(x,y,a+s,{tine:1,boom:1,main,dmg:d*.5,p:S.pierce,b:0,fk:false,life:.6,seen:new Set(seen)})}
+// Dinner Time: three full-damage prongs, then each of those forks once more at half damage
+function tines(x,y,a,d,main,seen,gen){if(G.B.length>320)return;for(const s of[-.4,0,.4])line(x,y,a+s,{tine:gen,boom:1,main,dmg:gen>1?d*.5:d,p:S.pierce,b:0,fk:false,life:.6,seen:new Set(seen)})}
 function wave(x,y,r,d){ring(x,y,r,d);G.O.at(-1).src='wave'}
 // The Line's shot. Every 5th can be special.
 function shoot(a){const T=G.tr,five=G.shots%5==0,m=five?1+(T.fifth||0):1;
@@ -193,8 +193,10 @@ const wheel=z=>`<svg width="${z}" height="${z}" viewBox="-30 -30 60 60" aria-hid
 function spectrum(){G.prism=1;G.wcd=0;save.spectrum=1;store();mode='loot';stick=null;show(`<div class="big">${wheel(150)}<h2 style="margin-top:14px">Full Spectrum</h2><p style="margin:0">All five colors make white. Every ${WHITE.every} seconds the whole world turns white. For ${WHITE.lasts} seconds nothing can hurt you, and everything you touch is erased.</p></div><button class="go solid" id="ok">Unite them</button>`);$('ok').onclick=tap(resume)}
 function become(c){const again=G.col[c];G.col[c]=(again||0)+1;G.form=c;calc();save.found[c]=1;store();
  mode='loot';stick=null;const k=COLORS[c];show(`<div class="big" style="border-color:${k.c};outline-color:${k.c};box-shadow:0 0 34px ${k.c}55">${icon(c,1,120)}<h2 style="margin-top:14px">${k.n}</h2><p style="margin:0">${again?'You already carry this one, so its power grows.':k.d()}</p></div><button class="go solid" id="ok">${G.prism?'Take it':'Become it'}</button>`);$('ok').onclick=tap(!G.prism&&Object.keys(COLORS).every(c=>G.col[c])?spectrum:resume)}
+// a third entry in SPECIAL is how likely it is next to the others (1 if missing)
+function weighted(a){const w=k=>SPECIAL[k][2]||1;let n=R()*a.reduce((t,k)=>t+w(k),0);for(const k of a)if((n-=w(k))<0)return k;return a[0]}
 function loot(l){if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]);
- if(l.q==3&&left.length){const k=pick(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;
+ if(l.q==3&&left.length){const k=weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;
   mode='loot';stick=null;show(`<div class="big">${tagSvg(3,72)}<h2 style="margin-top:16px">${s[0]}</h2><p style="margin:0">${s[1]}</p></div><button class="go solid" id="ok">Take it</button>`);$('ok').onclick=tap(resume);return}
  const q=Math.min(l.q,2),t=pick(ITEMS),v=t[2]*TM[q]*(.8+R()*.4)*(l.q==3?2:1);G.it[t[1]]=(G.it[t[1]]||0)+v;calc();if(t[1]=='hp')G.hp+=v;
  toast(`${TIERS[q]} ${t[0]}: +${t[1]=='hp'?Math.round(v):t[1]=='regen'?v.toFixed(1):Math.round(v*100)+'%'} ${t[3]}`,0,q)}
@@ -301,7 +303,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  if(G.tr.laser){if(aim){if(G.beam===null)G.beam=G.face;const q=Math.atan2(Math.sin(G.face-G.beam),Math.cos(G.face-G.beam));G.beam+=clamp(q,-7*dt,7*dt)}else G.beam=null;
   if(G.beam!==null&&(G.tick-=dt)<=0){G.tick=.1;const d=S.main*S.rate*.1*1.25*(1+.15*(S.bounce+Math.min(4,S.pierce)))*G.surge;let boom=G.tr.blast&&G.boomed!=G.vol;
    for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z;let hit=null,hm=1e9,last=null,lm=0;for(const e of [...G.E]){const x=e.x-G.x,y=e.y-G.y,al=x*c+y*n;if(al>0&&al<full&&Math.abs(y*c-x*n)<e.r+7){if(al<hm){hm=al;hit=e}if(al>lm){lm=al;last=e}if(G.tr.weight){e.kx+=c*30*G.tr.weight*9/e.r;e.ky+=n*30*G.tr.weight*9/e.r}hurt(e,d,0,'main')}}
-    if(G.sp.dinner&&last&&G.tined!=G.vol*z){G.tined=G.vol*z;tines(last.x,last.y,G.beam+(z<0?Math.PI:0),S.main,1,[last])}
+    if(G.sp.dinner&&last&&G.tined!=G.vol*z){G.tined=G.vol*z;tines(last.x,last.y,G.beam+(z<0?Math.PI:0),S.main,1,[last],1)}
     if(boom&&hit){boom=false;G.boomed=G.vol;blast(hit.x,hit.y)}}}}
  // aura and waves
  if(G.cls=='circle'){if((G.tick-=dt)<=0){G.tick=1/(S.rate*1.6);for(const e of [...G.E]){const d=Math.hypot(e.x-G.x,e.y-G.y)-e.r;if(d<S.ar)hurt(e,S.ad,0,'aura');else if(G.tr.all&&d<full)hurt(e,S.ad*.5,0,'aura')}}
@@ -309,9 +311,9 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  // lines
  for(const b of [...G.B]){b.x+=b.vx*dt;b.y+=b.vy*dt;b.life-=dt;
   around(b.x,b.y,e=>{if(e.hp<=0||b.seen.has(e)||(e.x-b.x)**2+(e.y-b.y)**2>(e.r+(b.w||5))**2)return;b.seen.add(e);const kb=.12*9/e.r*(b.main?1+.6*(G.tr.weight||0):1);e.kx+=b.vx*kb;e.ky+=b.vy*kb;hurt(e,b.dmg,b.small,b.main&&'main');if(b.main&&G.tr.blast&&!b.boom){b.boom=1;blast(b.x,b.y)}
-   const a=Math.atan2(b.vy,b.vx);if(b.fk){b.fk=false;for(const s of[-.5,.5])line(b.x,b.y,a+s,{tine:1,life:.5,dmg:b.dmg*.5,p:0,b:0,fk:false,seen:new Set(b.seen)})}
+   const a=Math.atan2(b.vy,b.vx);if(b.fk){b.fk=false;for(const s of[-.5,.5])line(b.x,b.y,a+s,{tine:2,life:.5,dmg:b.dmg*.5,p:0,b:0,fk:false,seen:new Set(b.seen)})}
    if(b.b>0){const n=near(b.x,b.y,190,b.seen);if(n){b.b--;const q=Math.atan2(n.y-b.y,n.x-b.x);b.vx=Math.cos(q)*480;b.vy=Math.sin(q)*480;b.life=Math.max(b.life,.45);return true}}
-   if(b.p-->0)return;b.life=0;if(G.sp.dinner&&!b.tine&&!b.small)tines(b.x,b.y,a,b.dmg,b.main,b.seen);return true})}
+   if(b.p-->0)return;b.life=0;if(G.sp.dinner&&!(b.tine>1)&&!b.small)tines(b.x,b.y,a,b.dmg,b.main,b.seen,(b.tine||0)+1);return true})}
  // orbit, pulse, rings
  G.orb+=dt*2.7*S.os;if(G.tr.saturn){for(const e of [...G.E])if(e.oh<=0&&Math.abs(Math.hypot(e.x-G.x,e.y-G.y)-64)<e.r+S.or){e.oh=.3/S.os;hurt(e,S.od*(1+.35*S.orbit))}}
  else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit,x=G.x+Math.cos(a)*64,y=G.y+Math.sin(a)*64;around(x,y,e=>{if(e.oh<=0&&(e.x-x)**2+(e.y-y)**2<(e.r+S.or+2)**2){e.oh=.35/S.os;hurt(e,S.od)}})}
