@@ -24,7 +24,7 @@ button:disabled{opacity:.4}
 #pauseB{pointer-events:auto;position:absolute;top:calc(var(--t) + 10px);right:10px;width:46px;height:46px;min-height:0;padding:0;border:0;background:none}
 #pauseB i{display:inline-block;width:5px;height:18px;background:#fff;margin:0 3px;vertical-align:middle}
 #pauseB{text-align:center}
-#toast{position:absolute;left:16px;right:16px;top:calc(var(--t) + 62px);display:flex;justify-content:center;align-items:center;gap:10px;font-weight:600;opacity:0;transition:opacity .25s;text-shadow:0 0 5px #000,0 0 5px #000}
+#toast{position:absolute;left:16px;right:16px;top:calc(var(--t) + 68px);display:flex;justify-content:center;align-items:center;gap:10px;font-weight:600;opacity:0;transition:opacity .25s;text-shadow:0 0 5px #000,0 0 5px #000}
 #ui{position:fixed;inset:0;overflow-y:auto;touch-action:pan-y;background:rgba(0,0,0,.8);display:flex;padding:calc(var(--t) + 20px) 20px calc(var(--b) + 20px)}
 #panel{width:100%;max-width:420px;margin:auto}
 h1{font-weight:800;font-size:46px;line-height:1.05;margin:14px 0 6px}
@@ -96,6 +96,7 @@ const COLORS={
  yellow:{n:'Acid Star',s:'Acid',c:'#d4ff1f',c2:'#ffae2b',d:()=>'Every volley also fires a line from each of your five points.'},
  green:{n:'Aurora Hexagon',s:'Aurora',c:'#2bff88',c2:'#19c8ff',d:()=>'Every 5th kill heals you.'},
  violet:{n:'Ultraviolet Diamond',s:'Ultraviolet',c:'#9a3dff',c2:'#ff45ec',d:()=>'Every 5 seconds, a rift drags enemies together and bursts.'}};
+const SPECIAL_ODDS={hex:.07,boss:.5};
 const SUPER={hex:.06,boss:.25,hp:2.5};
 const META={dmg:['Stronger','+10% damage'],hp:['Thicker','+10 health'],rate:['Quicker','+4% fire rate'],luck:['Luckier','Better loot']};
 const KIND={ // radius, health, speed, damage, xp
@@ -123,7 +124,7 @@ let save={ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=10;let updated=false; // keep VER equal to the number in sw.js
+const VER=11;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -132,7 +133,7 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,trail:[],elites:0,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0};
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,trail:[],elites:0,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],kx:0,ky:0,rk:null,rkDone:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+4*l('sharpen'))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
@@ -148,16 +149,17 @@ function superColor(kind){if(demo||!SUPER[kind])return null;
  if(!first&&R()>=SUPER[kind]*(1+S.luck*.1))return null;
  const all=Object.keys(COLORS),un=all.filter(c=>!G.col[c]);return pick(un.length?un:all)}
 function enemy(kind,x,y){const k=KIND[kind],col=superColor(kind),h=k[1]*hpScale(G.t)*(kind=='boss'?1+G.bossN*.5:1)*(col?SUPER.hp:1);if(col)toast(COLORS[col].s+' is here',COLORS[col].c);
- G.E.push({kind,col,x,y,r:k[0]*(col?1.2:1),hp:h,max:h,sp:k[2]*(.9+R()*.2)*(steer()?.9:1),dm:k[3]*(1+G.t/200+(G.t/480)**3),xp:k[4],a:R()*TAU,hit:0,oh:0,kx:0,ky:0,ch:4})}
+ G.E.push({kind,col,pt:2,imm:0,x,y,r:k[0]*(col?1.2:1),hp:h,max:h,sp:k[2]*(.9+R()*.2)*(steer()?.9:1),dm:k[3]*(1+G.t/200+(G.t/480)**3),xp:k[4],a:R()*TAU,hit:0,oh:0,kx:0,ky:0,ch:4})}
 function edge(){const a=R()*TAU,d=Math.hypot(W,H)/2+40;return[G.x+Math.cos(a)*d,G.y+Math.sin(a)*d]}
 function line(x,y,a,o){if(G.B.length>450)return;G.B.push({x,y,vx:Math.cos(a)*480,vy:Math.sin(a)*480,life:.95,dmg:S.ld,p:S.pierce,b:S.bounce,seen:new Set,len:S.len,fk:!!G.sp.fork,...o})}
 function near(x,y,max,skip){let m=max*max,f=null;for(const e of G.E){if(e.hp<=0||skip&&skip.has(e))continue;const d=(e.x-x)**2+(e.y-y)**2;if(d<m){m=d;f=e}}return f}
-function hurt(e,d,small,src){if(e.hp<=0)return;const T=G.tr,main=src=='main',cr=S.crit+(main?.07*(T.steady||0):0);let c=Math.floor(cr)+(R()<cr%1);
+function hurt(e,d,small,src){if(e.hp<=0||e.imm>0)return;const T=G.tr,main=src=='main',cr=S.crit+(main?.07*(T.steady||0):0);let c=Math.floor(cr)+(R()<cr%1);
  if(main){if(T.weak&&!e.seen1)c=Math.max(c,1);e.seen1=1;if(T.burn){d*=1+.08*T.burn*Math.min(5,e.burn||0);e.burn=(e.burn||0)+1}}
  if(c)d*=S.critd*3**(c-1); // each 100% is a sure crit, the rest is the chance of one more step, x3
  d*=.9+R()*.2;
  if(G.sp.eraser&&R()<.04&&e.kind!='boss'&&e.kind!='hex')d=Math.max(d,e.hp);
  if(main&&T.finish&&e.hp-d<e.max*.1*T.finish*(e.kind=='boss'?.5:1))d=Math.max(d,e.hp);
+ if(e.rk&&e.rk<5&&e.hp<=d)return nextPhase(e);
  e.hp-=d;if(src!='aura')e.hit=.08;G.dealt+=d;
  if(G.N.length<70&&(src!='aura'||c>1||R()<.3))G.N.push({x:e.x+R()*14-7,y:e.y-e.r,s:fmt(d),c,t:.6});
  if(e.hp<=0){kill(e,small);
@@ -172,22 +174,40 @@ function shoot(a){const T=G.tr,five=G.shots%5==0,m=five?1+(T.fifth||0):1;
  if(five&&T.cross)return line(G.x,G.y,a,{main:1,w:24,len:130,dmg:S.main*9,p:1e9,b:0,life:1.6,fk:false});
  if(T.laser){G.surge=m;return}
  line(G.x,G.y,a,{main:1,dmg:S.main*m,p:S.pierce+(T.reach?2:0),life:T.reach?1.5:.95})}
-function kill(e,small){G.kills++;if(e.col){drop(e.x-20,e.y,4,e.col);ring(e.x,e.y,200,0,COLORS[e.col].c);shake=12}
+function kill(e,small){G.kills++;if(e.col&&!e.rk){drop(e.x-20,e.y,4,e.col);ring(e.x,e.y,200,0,COLORS[e.col].c);shake=12}
  if(G.col.green&&G.kills%5==0&&G.hp<S.hp){const h=2*G.col.green;G.hp=Math.min(S.hp,G.hp+h);G.N.push({x:G.x,y:G.y-20,s:'+'+h,c:false,t:.6})}
  if(G.sp.compound&&G.kills%25==0)calc();
  for(let i=0,n=e.r>20?18:4;i<n&&G.P.length<240;i++){const a=R()*TAU,v=40+R()*130;G.P.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.4})}
  if(G.X.length<260)G.X.push({x:e.x,y:e.y,v:e.xp,f:0});else pick(G.X).v+=e.xp;
  if(!small&&R()<S.burst){const o=R()*TAU;for(let i=0;i<5;i++)line(e.x,e.y,o+i*TAU/5,{life:.35,dmg:S.dmg*.6,p:0,b:0,small:1,fk:false,seen:new Set([e])})}
- if(e.kind=='boss'){drop(e.x,e.y,3);drop(e.x+24,e.y,2);G.E.forEach(o=>{if(o.hp>0&&o.kind!='boss'&&(o.hp-=o.max*.7)<=0)kill(o,1)});ring(e.x,e.y,320,0);shake=12}
- else if(e.kind=='hex'){const r=R()-S.luck*.03;drop(e.x,e.y,r<.16?3:r<.32?2:r<.62?1:0);shake=6}
+ if(e.rk)reckoned(e);
+ if(e.kind=='boss'){drop(e.x,e.y,R()<SPECIAL_ODDS.boss?3:2);drop(e.x+24,e.y,2);G.E.forEach(o=>{if(o.hp>0&&o.kind!='boss'&&(o.hp-=o.max*.7)<=0)kill(o,1)});ring(e.x,e.y,320,0);shake=12}
+ else if(e.kind=='hex'){const r=R()-S.luck*.03;drop(e.x,e.y,R()<SPECIAL_ODDS.hex+S.luck*.01?3:r<.18?2:r<.54?1:0);shake=6}
  else if(R()<.004*(1+S.luck*.15))drop(e.x,e.y,0)}
 function drop(x,y,q,col){G.L.push({x,y,q,col,t:0})}
 function ring(x,y,r,d,c){G.O.push({x,y,r:0,max:r,d,c,seen:new Set})}
+/* ---------- colored enemies fight with the power they drop ---------- */
+// something hurts you: contact, a line, a burst. Returns true if the run is over.
+function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
+ G.hp-=dm;G.inv=.45;shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
+function power(e,dt,d,ux,uy){if(e.imm>0&&(e.imm-=dt)<=0&&e.col=='blue')e.pt=e.rk?3.5:5;if(d>380||e.imm>0||e.stun>0||(e.pt-=dt)>0)return;const big=e.rk||e.kind=='boss';
+ if(e.col=='blue'){e.imm=e.rk?1.8:2;e.pt=9;ring(e.x,e.y,130,0,COLORS.blue.c);if(d<150){G.kx=ux*380;G.ky=uy*380}}
+ else if(e.col=='yellow'){e.pt=e.rk?1.5:2.6;const o=Math.atan2(uy,ux);for(let i=0;i<5;i++){const a=o+i*TAU/5;G.Q.push({x:e.x+Math.cos(a)*e.r,y:e.y+Math.sin(a)*e.r,vx:Math.cos(a)*165,vy:Math.sin(a)*165,t:3,dm:Math.min(e.dm*.5,S.hp*.25)})}}
+ else if(e.col=='green'){e.pt=3;const h=Math.min(e.max*(e.rk?.05:.08),e.max-e.hp,e.max*.6-(e.fed||0));if(h>0){e.hp+=h;e.fed=(e.fed||0)+h;ring(e.x,e.y,e.r+24,0,COLORS.green.c)}}
+ else if(e.col=='violet'){e.pt=e.rk?3.2:5;G.F.push({x:G.x,y:G.y,t:1.5,r:big?85:70,dm:Math.min(e.dm*.8,S.hp*.35)})}
+ else e.pt=1}
+// The Reckoning: comes once, at level 55. Five lives, one per color, each fought with that color's power.
+const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:100};
+// rough damage per second your build can put on one target
+const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0));
+function reckoning(){G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
+function nextPhase(e){e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;G.Q=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
+function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
 function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
- const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;store();
+ const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13+(G.rkWon?RECK.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;store();
  mode='dead';stick=null;$('hud').hidden=true;
- show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button>`);
+ show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),...(G.rkDone?[['The Reckoning',G.rkWon?'Beaten':'Not beaten']]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button>`);
  $('again').onclick=tap(start);$('shopB').onclick=tap(menu)}
 const rows=a=>a.map(r=>`<div class="line"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 
@@ -200,7 +220,7 @@ function become(c){const again=G.col[c];G.col[c]=(again||0)+1;G.form=c;calc();sa
 // a third entry in SPECIAL is how likely it is next to the others (1 if missing)
 function weighted(a){const w=k=>SPECIAL[k][2]||1;let n=R()*a.reduce((t,k)=>t+w(k),0);for(const k of a)if((n-=w(k))<0)return k;return a[0]}
 function loot(l){if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]);
- if(l.q==3&&left.length){const k=weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;
+ if(l.q==3&&left.length){const k=l.id&&left.includes(l.id)?l.id:weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;
   mode='loot';stick=null;show(`<div class="big">${tagSvg(3,72)}<h2 style="margin-top:16px">${s[0]}</h2><p style="margin:0">${s[1]}</p></div><button class="go solid" id="ok">Take it</button>`);$('ok').onclick=tap(resume);return}
  const q=Math.min(l.q,2),t=pick(ITEMS),v=t[2]*TM[q]*(.8+R()*.4)*(l.q==3?2:1);G.it[t[1]]=(G.it[t[1]]||0)+v;calc();if(t[1]=='hp')G.hp+=v;
  toast(`${TIERS[q]} ${t[0]}: +${t[1]=='hp'?Math.round(v):t[1]=='regen'?v.toFixed(1):Math.round(v*100)+'%'} ${t[3]}`,0,q)}
@@ -266,7 +286,7 @@ function dir(){if(demo||autoplay)return bot();if(stick)return[stick.dx,stick.dy]
 function sides(){if(demo||autoplay){const[x,y]=bot();if(!x&&!y)return[0,0];const d=Math.atan2(Math.sin(Math.atan2(y,x)-G.dir),Math.cos(Math.atan2(y,x)-G.dir));
   if(G.dcd<=0&&G.E.filter(e=>Math.hypot(e.x-G.x,e.y-G.y)<e.r+30).length>2)return[1,1];return[d<-.12,d>.12]}
  const f=save.flip?-1:1,h=[...holds.values()];return[h.includes(-f)||keys.a||keys.arrowleft||keys[' '],h.includes(f)||keys.d||keys.arrowright||keys[' ']]}
-function move(dt){G.dcd-=dt;G.dash-=dt;
+function move(dt){G.x+=G.kx*dt;G.y+=G.ky*dt;G.kx*=.9;G.ky*=.9;G.dcd-=dt;G.dash-=dt;
  if(!steer()){const[x,y]=dir();if(Math.hypot(x,y)>.2){const q=Math.atan2(y,x)-G.dir;G.dir+=clamp(Math.atan2(Math.sin(q),Math.cos(q)),-7*dt,7*dt)}G.x+=x*S.spd*dt;G.y+=y*S.spd*dt;return}
  const[l,r]=sides(),both=!!(l&&r);if(both&&!G.both&&G.dcd<=0){G.dash=.26;G.ds=new Set;G.dcd=DASH;G.inv=Math.max(G.inv,.42)}G.both=both;if(l||r)G.used2+=dt;
  const want=both||G.dash>0?0:(r?1:0)-(l?1:0);G.turn+=(want-G.turn)*Math.min(1,dt*16);G.dir+=G.turn*3.9*Math.sqrt(S.spd/112)*dt;
@@ -280,22 +300,25 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  G.wr=clamp(G.wr+(G.white>0?1:-1)*dt*full*3,0,full);
  move(dt);if(S.regen)G.hp=Math.min(S.hp,G.hp+S.regen*dt);
  // spawns
- G.spawn+=dt*(1.3+G.t/34);while(G.spawn>1){G.spawn--;if(G.E.length<260){const r=R(),t=G.t;enemy(t>75&&r<.2?'sq':t>35&&r<.45?'dia':'tri',...edge())}}
- if((G.elite-=dt)<0){G.elite=Math.max(12,24-G.t/40);enemy('hex',...edge())}
- if((G.boss-=dt)<0){G.boss=120;enemy('boss',...edge());G.bossN++;toast('Something big is coming')}
+ if(!demo&&!G.rkDone&&G.lvl>=RECK.level)reckoning();
+ G.spawn+=dt*(1.3+G.t/34)*(G.rk?.5:1);while(G.spawn>1){G.spawn--;if(G.E.length<260){const r=R(),t=G.t;enemy(t>75&&r<.2?'sq':t>35&&r<.45?'dia':'tri',...edge())}}
+ if(!G.rk&&(G.elite-=dt)<0){G.elite=Math.max(12,24-G.t/40);enemy('hex',...edge())}
+ if(!G.rk&&(G.boss-=dt)<0){G.boss=120;enemy('boss',...edge());G.bossN++;toast('Something big is coming')}
  // grid
  const grid=new Map,far=Math.hypot(W,H)/2+160;
  for(const e of G.E){if(Math.abs(e.x-G.x)>far||Math.abs(e.y-G.y)>far)[e.x,e.y]=edge();const k=Math.floor(e.x/CELL)*9973+Math.floor(e.y/CELL),c=grid.get(k);c?c.push(e):grid.set(k,[e])}
  const around=(x,y,f)=>{const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=grid.get((cx+i)*9973+cy+j);if(c)for(const e of c)if(f(e))return}};
  // enemies
  for(const e of G.E){const dx=G.x-e.x,dy=G.y-e.y,d=Math.hypot(dx,dy)||1;e.stun-=dt;let v=e.sp*(G.white>0?.5:1)*(e.stun>0?0:1)*(G.tr.drag&&d<S.ar+e.r?.65:1),ux=dx/d,uy=dy/d;
-  if(e.kind=='boss'){e.ch-=dt;if(e.ch<.9&&!e.cd)e.cd=[ux,uy];if(e.ch<.9){v=e.ch>0?0:330;[ux,uy]=e.cd;if(e.ch<-.8){e.ch=4.5;e.cd=null}}}
+  const red=e.col=='red';if(e.col)power(e,dt,d,ux,uy);
+  if(e.kind=='boss'||red){e.ch-=dt;if(e.ch<.9&&!e.cd)e.cd=[ux,uy];if(e.ch<.9){v=e.ch>0?0:red?450:330;if(red&&e.ch<0&&G.P.length<230)G.P.push({x:e.x+R()*e.r-e.r/2,y:e.y+R()*e.r-e.r/2,vx:-ux*90,vy:-uy*90,t:.35,e:1});[ux,uy]=e.cd;if(e.ch<-.8){e.ch=red?2.6:4.5;e.cd=null}}}
   e.x+=(ux*v+e.kx)*dt;e.y+=(uy*v+e.ky)*dt;e.kx*=.86;e.ky*=.86;e.hit-=dt;e.oh-=dt;e.a+=dt*(e.kind=='boss'?.5:.9);
   around(e.x,e.y,o=>{if(o===e)return;const ax=e.x-o.x,ay=e.y-o.y,q=e.r+o.r,m=ax*ax+ay*ay;if(m<q*q&&m>.01){const l=Math.sqrt(m),p=(q-l)*.16*(o.r>=e.r?1:.2);e.x+=ax/l*p;e.y+=ay/l*p}});
-  if(G.white>0&&d<e.r+27&&e.hp>0){if(e.kind!='boss')hurt(e,e.hp*2);else if(e.oh<=0){e.oh=.3;hurt(e,S.dmg*15)}}
+  if(G.white>0&&d<e.r+27&&e.hp>0){if(e.kind!='boss'){e.imm=0;hurt(e,e.hp*2)}else if(e.oh<=0){e.oh=.3;hurt(e,S.dmg*15)}}
   if(G.dash>0&&G.col.red&&d<e.r+20&&!G.ds.has(e)){G.ds.add(e);hurt(e,S.dmg*4)}
-  if(e.hp>0&&d<e.r+8&&G.inv<=0){if(G.col.blue&&G.shield<=0){G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);continue}
-   G.hp-=e.dm;G.inv=.45;shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return}}}
+  if(e.hp>0&&d<e.r+8&&ouch(e.dm))return}
+ for(const q of G.Q){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;if(q.t>0&&Math.hypot(q.x-G.x,q.y-G.y)<14&&G.inv<=0){q.t=0;if(ouch(q.dm))return}}G.Q=G.Q.filter(q=>q.t>0);
+ for(const f of G.F){f.t-=dt;const dx=f.x-G.x,dy=f.y-G.y,d=Math.hypot(dx,dy)||1;if(d<190&&d>5&&G.dash<=0&&G.white<=0){const m=Math.min(d,58*dt);G.x+=dx/d*m;G.y+=dy/d*m}if(f.t<=0){ring(f.x,f.y,f.r,0,COLORS.violet.c);if(d<f.r&&ouch(f.dm))return}}G.F=G.F.filter(f=>f.t>0);
  G.shield-=dt;const tl=G.trail,h0=tl[0];if(!h0||Math.hypot(h0[0]-G.x,h0[1]-G.y)>4){tl.unshift([G.x,G.y]);if(tl.length>50)tl.pop()}
  if(G.col.violet){if((G.rift-=dt)<0){const n=near(G.x,G.y,230);if(n){G.rift=5;G.V={x:n.x,y:n.y,t:.9}}}
   const v=G.V;if(v){v.t-=dt;for(const e of G.E){const dx=v.x-e.x,dy=v.y-e.y,d=Math.hypot(dx,dy)||1;if(d<170&&d>8&&e.kind!='boss'){const m=Math.min(d,230*dt);e.x+=dx/d*m;e.y+=dy/d*m}}
@@ -336,7 +359,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
 
 /* ---------- drawing ---------- */
 function poly(e,n,r,a){for(let i=0;i<=n;i++){const q=a+i*TAU/n,x=e.x+Math.cos(q)*r,y=e.y+Math.sin(q)*r;i?g.lineTo(x,y):g.moveTo(x,y)}}
-function shape(e){const f=Math.atan2(G.y-e.y,G.x-e.x);switch(e.kind){case'tri':poly(e,3,e.r+2,f);break;case'dia':g.moveTo(e.x+Math.cos(f)*12,e.y+Math.sin(f)*12);g.lineTo(e.x-Math.sin(f)*5,e.y+Math.cos(f)*5);g.lineTo(e.x-Math.cos(f)*9,e.y-Math.sin(f)*9);g.lineTo(e.x+Math.sin(f)*5,e.y-Math.cos(f)*5);g.closePath();break;case'sq':poly(e,4,e.r+3,f+.785);break;case'hex':poly(e,6,e.r,e.a);break;
+function shape(e){if(e.rk)return heroPath(e.col,e.x,e.y,e.r*1.08,e.a);const f=Math.atan2(G.y-e.y,G.x-e.x);switch(e.kind){case'tri':poly(e,3,e.r+2,f);break;case'dia':g.moveTo(e.x+Math.cos(f)*12,e.y+Math.sin(f)*12);g.lineTo(e.x-Math.sin(f)*5,e.y+Math.cos(f)*5);g.lineTo(e.x-Math.cos(f)*9,e.y-Math.sin(f)*9);g.lineTo(e.x+Math.sin(f)*5,e.y-Math.cos(f)*5);g.closePath();break;case'sq':poly(e,4,e.r+3,f+.785);break;case'hex':poly(e,6,e.r,e.a);break;
  default:for(let i=0;i<=24;i++){const q=e.a+i*TAU/24,r=i%2?e.r-8:e.r+5,x=e.x+Math.cos(q)*r,y=e.y+Math.sin(q)*r;i?g.lineTo(x,y):g.moveTo(x,y)}}}
 // inside a whiteout the screen is inverted, so colors are pre-inverted to come out true
 const C=h=>G.white>0?'#'+(0xffffff^parseInt(h.slice(1),16)).toString(16).padStart(6,'0'):h;
@@ -367,12 +390,17 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  for(const x of G.X)if(vis(x)){const s=x.v>3?2.6:1.6;g.fillRect(x.x-s,x.y-s,s*2,s*2)}
  g.lineWidth=1.6;const E=G.E.filter(vis);g.beginPath();for(const e of E)shape(e);g.fillStyle='#000';g.fill();g.stroke();for(const e of E)if(e.col)neon(()=>shape(e),COLORS[e.col].c,2.6);g.strokeStyle='#fff';g.lineWidth=1.6;
  g.fillStyle='#fff';g.beginPath();for(const e of E)if(e.hit>0)shape(e);g.fill();
- for(const e of E)if(e.r>20&&e.hit<=0){g.beginPath();g.arc(e.x,e.y,(e.r-9)*Math.max(0,e.hp/e.max),0,TAU);g.fill();if(e.cd&&e.ch>0){g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*265,e.y+e.cd[1]*265);g.stroke();g.setLineDash([])}}
+ for(const e of E)if(e.r>20&&e.hit<=0&&!e.rk){g.beginPath();g.arc(e.x,e.y,(e.r-9)*Math.max(0,e.hp/e.max),0,TAU);g.fill();if(e.cd&&e.ch>0&&!e.rk){g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*265,e.y+e.cd[1]*265);g.stroke();g.setLineDash([])}}
  if(G.cls=='circle'){g.lineWidth=1.5;g.beginPath();g.arc(G.x,G.y,S.ar,0,TAU);g.stroke();const k=1-clamp(G.tick*S.rate*1.6,0,1);g.globalAlpha=.09+.08*(1-k);g.beginPath();g.arc(G.x,G.y,S.ar,0,TAU);g.fill();g.globalAlpha=1;
   if(G.tr.all){g.globalAlpha=.35;g.lineWidth=1;for(let i=0;i<4;i++){g.beginPath();g.arc(G.x,G.y,S.ar+((G.t*70+i*110)%440),0,TAU);g.stroke()}g.globalAlpha=1}}
  if(G.tr.laser&&G.beam!==null)for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z,L=W+H,w=(G.surge>1?15:9)+(calm?0:Math.sin(G.t*50)*1.5);for(const[al,k]of[[.15,3],[.35,1.8],[1,1]]){g.globalAlpha=al;g.lineWidth=w*k;g.beginPath();g.moveTo(G.x+c*16,G.y+n*16);g.lineTo(G.x+c*L,G.y+n*L);g.stroke()}}
  for(const b of G.B)if(b.main){const q=b.len/480;g.lineWidth=b.w?b.w*1.1:6;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x-b.vx*q,b.y-b.vy*q);g.stroke()}
  g.lineWidth=2.4;g.beginPath();for(const b of G.B)if(!b.main){const q=b.len/480;g.moveTo(b.x,b.y);g.lineTo(b.x-b.vx*q,b.y-b.vy*q)}g.stroke();
+ for(const e of E){if(e.col=='blue'&&e.imm>0)neon(()=>g.arc(e.x,e.y,e.r+12,0,TAU),COLORS.blue.c,2.4);
+  if(e.rk){const n=6-e.rk,z=e.r*.95;g.lineCap='round';g.strokeStyle=e.hit>0?'#000':'#fff';g.lineWidth=5;g.beginPath();for(const m of n==5?marks(3):[0,1,2,3].slice(0,n).map(i=>{const x=(i-(n-1)/2)*.2;return[x,-.28,x,.28]})){g.moveTo(e.x+m[0]*z,e.y+m[1]*z);g.lineTo(e.x+m[2]*z,e.y+m[3]*z)}g.stroke();g.lineCap='butt';
+   if(e.cd&&e.ch>0){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*380,e.y+e.cd[1]*380);g.stroke();g.setLineDash([])}}}
+ if(G.Q.length)neon(()=>{for(const q of G.Q){g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.11,q.y-q.vy*.11)}},COLORS.yellow.c,2.4);
+ for(const f of G.F){neon(()=>g.arc(f.x,f.y,f.r,0,TAU),COLORS.violet.c,1.4);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(f.x,f.y,f.r*Math.max(0,f.t/1.5),0,TAU);g.stroke()}g.strokeStyle=g.fillStyle='#fff';
  if(G.V){const v=G.V;neon(()=>g.arc(v.x,v.y,20+110*v.t/.9,0,TAU),COLORS.violet.c,1.6)}
  g.beginPath();for(const p of G.P)if(!p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}g.lineWidth=1.2;g.stroke();if(G.dash>-.3&&G.col.red&&!G.prism)neon(()=>{for(const p of G.P)if(p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}},COLORS.red.c,1.6);
  for(const o of G.O){if(o.c){neon(()=>g.arc(o.x,o.y,o.r,0,TAU),o.c,1+3*(1-o.r/o.max));continue}g.lineWidth=1+4*(1-o.r/o.max);g.beginPath();g.arc(o.x,o.y,o.r,0,TAU);g.stroke()}
@@ -395,6 +423,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(steer()&&!demo){let[l,q]=sides();if(save.flip)[l,q]=[q,l];g.fillStyle='#fff';if(l)g.fillRect(0,H-5,W/2-4,5);if(q)g.fillRect(W/2+4,H-5,W/2-4,5);
   if(mode=='play'&&G.used2<2&&G.t<14){g.font='600 14px "Azeret Mono",monospace';g.textAlign='center';g.fillText('Hold: '+(save.flip?'right':'left'),W*.25,H-92);g.fillText('Hold: '+(save.flip?'left':'right'),W*.75,H-92);g.fillText('Both: dash',W/2,H-62)}}
  if(stick){g.lineWidth=1.2;g.beginPath();g.arc(stick.x/Z,stick.y/Z,52/Z,0,TAU);g.stroke();g.beginPath();g.arc((stick.x+stick.dx*52)/Z,(stick.y+stick.dy*52)/Z,14/Z,0,TAU);g.fill()}
+ if(G.rk){const e=G.rk,y=$('row').getBoundingClientRect().bottom/Z+9,w=(W-32-16-52/Z)/5;for(let i=0;i<5;i++){const x=16+i*(w+4),live=5-i>=e.rk,now=5-i==e.rk;g.fillStyle='#333';g.fillRect(x,y,w,6);if(live){g.fillStyle=now?C(COLORS[e.col].c):'#fff';g.fillRect(x,y,now?w*clamp(e.hp/e.max,0,1):w,6)}}g.fillStyle='#fff'}
  if(G.wr>0){g.save();g.globalCompositeOperation='difference';g.fillStyle='#fff';g.beginPath();g.arc(W/2,H/2,G.wr,0,TAU);g.fill();g.restore()}
  $('hud').style.mixBlendMode=G.wr>H/2-60?'difference':'';
  if(!demo){$('xp').style.width=100*G.xp/need(G.lvl)+'%';$('lv').textContent='Lv '+G.lvl;$('tm').textContent=clock(G.t);$('dp').textContent=fmt(G.cls=='line'?S.main:S.dmg)+' dmg'}}
