@@ -103,10 +103,10 @@ const need=l=>Math.round(2+l*2+.3*l**1.9);
 const hpScale=t=>1.38**(t/60)*(1+t/150)*(1+(t/400)**5)*1.3**Math.max(0,t/60-9);
 
 // Level 30: pick one. Each later level is a point in its tree. A node opens when the one above it is full.
-const CLASS_AT=30;
+const CLASS_AT=30,POINTS=15; // a full path costs 10, the whole tree 30
 const CLASSES={
  line:{n:'The Line',d:'All your lines become one heavy shot that carries their combined damage, plus 30%.',i:'M22 2V42',w:6,paths:{
-  Beam:[['focus','Focus',3,'Your shot hits 20% harder','M22 4V40M12 14L22 4L32 14'],['reach','Reach',1,'Your shot flies further and passes through 2 more enemies','M4 40L40 4M28 4H40V16'],['burn','Burn',3,'Each hit on the same enemy adds 8% damage, up to 5 times','M22 4C30 14 34 20 34 28A12 12 0 0 1 10 28C10 22 16 18 22 4Z'],['heat','Heat',2,'Fire 15% faster','M10 14L22 6L34 14M10 26L22 18L34 26M10 38L22 30L34 38'],['laser','Laser',1,'Your shot becomes a constant beam that cuts through everything','M18 2V42M26 2V42M4 12L12 18M40 12L32 18M4 32L12 26M40 32L32 26']],
+  Beam:[['focus','Focus',3,'Your shot hits 20% harder','M22 4V40M12 14L22 4L32 14'],['reach','Reach',1,'Your shot flies further and passes through 2 more enemies','M4 40L40 4M28 4H40V16'],['burn','Burn',3,'Each hit on the same enemy adds 8% damage, up to 5 times','M22 4C30 14 34 20 34 28A12 12 0 0 1 10 28C10 22 16 18 22 4Z'],['heat','Heat',2,'Fire 15% faster','M10 14L22 6L34 14M10 26L22 18L34 26M10 38L22 30L34 38'],['laser','Laser',1,'Your shot becomes a constant beam that cuts through everything. You aim it: it fires the way you are heading','M18 2V42M26 2V42M4 12L12 18M40 12L32 18M4 32L12 26M40 32L32 26']],
   Impact:[['weight','Weight',3,'Your shot hits 15% harder and shoves enemies back','M22 4L34 22L22 40L10 22ZM22 22V40'],['blast','Blast',1,'Your shot explodes on the first enemy it hits','M22 3V16M8 40L22 24L36 40M3 24L15 23M41 24L29 23'],['crater','Crater',3,'Explosions are 20% wider and 30% stronger','M14 22a8 8 0 1 0 16 0a8 8 0 1 0-16 0M22 2V8M22 36V42M2 22H8M36 22H42M8 8L12 12M32 32L36 36M36 8L32 12M12 32L8 36'],['fifth','Fifth Stroke',2,'Every 5th shot deals an extra 100% damage','M8 8V36M17 8V36M27 8V36M36 8V36'],['cross','Crossed Five',1,'Every 5th shot is a giant that tears across the screen for 9x damage','M9 8V36M18 8V36M26 8V36M35 8V36M2 32L42 12']],
   Precision:[['steady','Steady',3,'+7% crit chance for your shot','M10 22a12 12 0 1 0 24 0a12 12 0 1 0-24 0M22 2V14M22 30V42M2 22H14M30 22H42'],['weak','Weak Spot',1,'Your first shot on each enemy always crits','M22 4L38 13V31L22 40L6 31V13ZM18 22a4 4 0 1 0 8 0a4 4 0 1 0-8 0'],['sever','Sever',3,'+20% crit damage','M6 38L38 6M6 22L22 6M22 38L38 22'],['finish','Finish',2,'Shots kill enemies left under 10% health. Half that for bosses','M8 8L36 36M36 8L8 36'],['domino','Domino',1,'When a crit kills, a new shot leaps to the next enemy','M3 36L13 10L22 32L31 10L41 36M41 25V36H31']]}},
  circle:{n:'The Circle',d:'An aura hurts everything near you, nonstop. Fire rate and Split make it stronger. Your lines do half damage.',i:'M4 22a18 18 0 1 0 36 0a18 18 0 1 0-36 0',w:3,paths:{
@@ -119,7 +119,7 @@ let save={ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=8;let updated=false; // keep VER equal to the number in sw.js
+const VER=9;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -209,19 +209,19 @@ function resume(){$('ui').hidden=true;mode='play';G.inv=Math.max(G.inv,.7);last=
 function options(){const a=Object.keys(SKILLS).filter(k=>(G.sk[k]||0)<SKILLS[k].max),o=[];while(o.length<3&&a.length)o.push(a.splice(R()*a.length|0,1)[0]);return o}
 function take(k){G.sk[k]=(G.sk[k]||0)+1;calc();if(k=='vigor')G.hp=Math.min(S.hp,G.hp+40)}
 const spent=()=>Object.values(G.tr).reduce((a,b)=>a+b,0),opens=(path,i)=>!i||(G.tr[path[i-1][0]]||0)>=path[i-1][2];
-function chooseClass(){mode='pick';stick=null;show(`<h2>Level ${CLASS_AT}</h2><p>Choose what you become for the rest of this run. Every level from here is a point in its skill tree.</p>`+Object.keys(CLASSES).map(k=>{const c=CLASSES[k];return`<button class="card klass" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${c.i}" style="stroke-width:${c.w}"/></svg><span><b>${c.n}</b>${c.d}<br><br>Paths: ${Object.keys(c.paths).join(', ')}</span></button>`}).join(''));
+function chooseClass(){mode='pick';stick=null;show(`<h2>Level ${CLASS_AT}</h2><p>Choose what you become for the rest of this run. Your next ${POINTS} levels each give a point for its skill tree. That fills one path and half of another.</p>`+Object.keys(CLASSES).map(k=>{const c=CLASSES[k];return`<button class="card klass" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${c.i}" style="stroke-width:${c.w}"/></svg><span><b>${c.n}</b>${c.d}<br><br>Paths: ${Object.keys(c.paths).join(', ')}</span></button>`}).join(''));
  document.querySelectorAll('.klass').forEach(b=>b.onclick=tap(()=>{G.cls=b.dataset.k;calc();resume()}))}
 // the skill tree: to spend a point, or just to look (from pause)
 function tree(point){mode=point?'pick':'pause';stick=null;const c=CLASSES[G.cls],P=Object.values(c.paths),lv=n=>G.tr[n]||0,find=id=>c.nodes.find(n=>n[0]==id);let sel=G.lastNode;
  const can=n=>P.some(p=>p.includes(n)&&opens(p,p.indexOf(n)))&&lv(n[0])<n[2];
  if(!sel||!can(find(sel))){const p=P.find(p=>p.some(n=>n[0]==sel)),nx=p&&p.find(can);sel=(nx||c.nodes.find(can)||c.nodes[0])[0]}
  const paint=()=>{const n=find(sel),ok=can(n),full=lv(sel)>=n[2];
-  show(`<div class="line" style="border:0;padding:0 0 12px"><h2 style="margin:0">${c.n}</h2><b>${point?'1 point':spent()+' spent'}</b></div><div class="tree">${Object.keys(c.paths).map((name,x)=>`<div class="path"><div class="pn">${name}</div>${P[x].map((n,i)=>`${i?`<i class="${opens(P[x],i)?'on':''}"></i>`:''}<button data-n="${n[0]}" aria-label="${n[1]}, ${lv(n[0])} of ${n[2]}" class="${lv(n[0])>=n[2]?'full':opens(P[x],i)?'':'shut'}${n[0]==sel?' sel':''}${i==4?' cap':''}"><svg viewBox="0 0 44 44"><path d="${n[4]}"/></svg><em>${lv(n[0])}/${n[2]}</em></button>`).join('')}</div>`).join('')}</div><div class="info"><b>${n[1]}</b> ${n[3]}.</div><button class="go solid" id="ok" ${point&&!ok?'disabled':''}>${!point?'Back':ok?'Learn '+n[1]:full?'Fully learned':'Fill the one above first'}</button>`);
+  show(`<div class="line" style="border:0;padding:0 0 12px"><h2 style="margin:0">${c.n}</h2><b>${point?POINTS-spent()+' of '+POINTS+' left':spent()+' of '+POINTS+' spent'}</b></div><div class="tree">${Object.keys(c.paths).map((name,x)=>`<div class="path"><div class="pn">${name}</div>${P[x].map((n,i)=>`${i?`<i class="${opens(P[x],i)?'on':''}"></i>`:''}<button data-n="${n[0]}" aria-label="${n[1]}, ${lv(n[0])} of ${n[2]}" class="${lv(n[0])>=n[2]?'full':opens(P[x],i)?'':'shut'}${n[0]==sel?' sel':''}${i==4?' cap':''}"><svg viewBox="0 0 44 44"><path d="${n[4]}"/></svg><em>${lv(n[0])}/${n[2]}</em></button>`).join('')}</div>`).join('')}</div><div class="info"><b>${n[1]}</b> ${n[3]}.</div><button class="go solid" id="ok" ${point&&!ok?'disabled':''}>${!point?'Back':ok?'Learn '+n[1]:full?'Fully learned':'Fill the one above first'}</button>`);
   document.querySelectorAll('.path button').forEach(b=>b.onclick=()=>{sel=b.dataset.n;const y=$('ui').scrollTop,t=shown;paint();shown=t;$('ui').scrollTop=y});
   $('ok').onclick=tap(()=>{if(!point){mode='play';return pause()}G.tr[sel]=lv(sel)+1;G.lastNode=sel;calc();resume()})};paint()}
 function levelUp(){G.queue--;const o=options();if(demo)return take(pick(o));
  if(!G.cls&&G.lvl-G.queue>=CLASS_AT)return chooseClass();
- if(G.cls&&spent()<CLASSES[G.cls].nodes.reduce((a,n)=>a+n[2],0))return tree(true);
+ if(G.cls&&spent()<POINTS)return tree(true);
  mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):'New'}</span></b>${s.d}</span></button>`}).join(''));
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
@@ -263,7 +263,7 @@ function sides(){if(demo||autoplay){const[x,y]=bot();if(!x&&!y)return[0,0];const
   if(G.dcd<=0&&G.E.filter(e=>Math.hypot(e.x-G.x,e.y-G.y)<e.r+30).length>2)return[1,1];return[d<-.12,d>.12]}
  const f=save.flip?-1:1,h=[...holds.values()];return[h.includes(-f)||keys.a||keys.arrowleft||keys[' '],h.includes(f)||keys.d||keys.arrowright||keys[' ']]}
 function move(dt){G.dcd-=dt;G.dash-=dt;
- if(!steer()){const[x,y]=dir();G.x+=x*S.spd*dt;G.y+=y*S.spd*dt;return}
+ if(!steer()){const[x,y]=dir();if(Math.hypot(x,y)>.2){const q=Math.atan2(y,x)-G.dir;G.dir+=clamp(Math.atan2(Math.sin(q),Math.cos(q)),-7*dt,7*dt)}G.x+=x*S.spd*dt;G.y+=y*S.spd*dt;return}
  const[l,r]=sides(),both=!!(l&&r);if(both&&!G.both&&G.dcd<=0){G.dash=.26;G.ds=new Set;G.dcd=DASH;G.inv=Math.max(G.inv,.42)}G.both=both;if(l||r)G.used2+=dt;
  const want=both||G.dash>0?0:(r?1:0)-(l?1:0);G.turn+=(want-G.turn)*Math.min(1,dt*16);G.dir+=G.turn*3.9*Math.sqrt(S.spd/112)*dt;
  const v=G.dash>0?520:S.spd*(G.white>0?1.3:1),c=Math.cos(G.dir),n=Math.sin(G.dir);G.x+=c*v*dt;G.y+=n*v*dt;
@@ -302,9 +302,9 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
   if(G.col.yellow)for(let i=0;i<5;i++)line(G.x,G.y,G.dir+i*TAU/5,{dmg:S.dmg*.5*G.col.yellow});
   if(G.sp.compass&&G.vol%5==0)for(let i=0;i<16;i++)line(G.x,G.y,i*TAU/16)}}if(G.fire<0)G.fire=0;
  // laser
- if(G.tr.laser){if(aim){if(G.beam===null)G.beam=G.face;const q=Math.atan2(Math.sin(G.face-G.beam),Math.cos(G.face-G.beam));G.beam+=clamp(q,-7*dt,7*dt)}else G.beam=null;
-  if(G.beam!==null&&(G.tick-=dt)<=0){G.tick=.1;const d=S.main*S.rate*.1*1.25*(1+.15*(S.bounce+Math.min(4,S.pierce)))*G.surge;let boom=G.tr.blast&&G.boomed!=G.vol;
-   for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z;let hit=null,hm=1e9,last=null,lm=0;for(const e of [...G.E]){const x=e.x-G.x,y=e.y-G.y,al=x*c+y*n;if(al>0&&al<full&&Math.abs(y*c-x*n)<e.r+7){if(al<hm){hm=al;hit=e}if(al>lm){lm=al;last=e}if(G.tr.weight){e.kx+=c*30*G.tr.weight*9/e.r;e.ky+=n*30*G.tr.weight*9/e.r}hurt(e,d,0,'main')}}
+ if(G.tr.laser){G.beam=G.dir; // aimed by steering, never at a target by itself
+  if(G.beam!==null&&(G.tick-=dt)<=0){G.tick=.1;const d=S.main*S.rate*.1*1.75*(1+.15*(S.bounce+Math.min(4,S.pierce)))*G.surge;let boom=G.tr.blast&&G.boomed!=G.vol;
+   for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z;let hit=null,hm=1e9,last=null,lm=0;for(const e of [...G.E]){const x=e.x-G.x,y=e.y-G.y,al=x*c+y*n;if(al>0&&al<full&&Math.abs(y*c-x*n)<e.r+9){if(al<hm){hm=al;hit=e}if(al>lm){lm=al;last=e}if(G.tr.weight){e.kx+=c*30*G.tr.weight*9/e.r;e.ky+=n*30*G.tr.weight*9/e.r}hurt(e,d,0,'main')}}
     if(G.sp.dinner&&last&&G.tined!=G.vol*z){G.tined=G.vol*z;tines(last.x,last.y,G.beam+(z<0?Math.PI:0),S.main,1,[last],1)}
     if(boom&&hit){boom=false;G.boomed=G.vol;blast(hit.x,hit.y)}}}}
  // aura and waves
