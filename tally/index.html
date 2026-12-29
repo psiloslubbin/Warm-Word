@@ -124,7 +124,7 @@ let save={ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=12;let updated=false; // keep VER equal to the number in sw.js
+const VER=13;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -133,7 +133,7 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,trail:[],elites:0,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],kx:0,ky:0,rk:null,rkDone:0};
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,trail:[],elites:0,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],kx:0,ky:0,rk:null,rkDone:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+4*l('sharpen'))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
@@ -193,19 +193,24 @@ function ring(x,y,r,d,c){G.O.push({x,y,r:0,max:r,d,c,seen:new Set})}
 // something hurts you: contact, a line, a burst. Returns true if the run is over.
 function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
  G.hp-=dm;G.inv=.45;shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
-function power(e,dt,d,ux,uy){if(e.imm>0&&(e.imm-=dt)<=0&&e.col=='blue')e.pt=e.rk?3.5:5;if(d>380||e.imm>0||e.stun>0||(e.pt-=dt)>0)return;const big=e.rk||e.kind=='boss';
- if(e.col=='blue'){e.imm=e.rk?1.8:2;e.pt=9;ring(e.x,e.y,130,0,COLORS.blue.c);if(d<150){G.kx=ux*380;G.ky=uy*380}}
+// one attack per color. Red's charge lives with the movement code in step().
+function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;const big=e.rk||e.kind=='boss';
+ if(e.col=='green'){const reach=big?200:160;e.link=d<reach+e.r;if(e.link&&(e.pt-=dt)<=0){e.pt=.5;if(G.inv<=0){ // drain: hurts while you are linked, and feeds it a little
+   const h=Math.min(e.max*.02,e.max-e.hp,e.max*.5-(e.fed||0));if(h>0){e.hp+=h;e.fed=(e.fed||0)+h}return ouch(Math.min(e.dm*.25,S.hp*.06))}}return}
+ if(e.wind>0){if((e.wind-=dt)<=0)G.W.push({x:e.x,y:e.y,a:e.a,r:e.r,max:big?250:190,dm:Math.min(e.dm*.6,S.hp*.3)});return}
+ if(d>380||(e.pt-=dt)>0)return;
+ if(e.col=='blue'){e.pt=e.rk?2.4:3.6;e.wind=.7}
  else if(e.col=='yellow'){e.pt=e.rk?1.5:2.6;const o=Math.atan2(uy,ux);for(let i=0;i<5;i++){const a=o+i*TAU/5;G.Q.push({x:e.x+Math.cos(a)*e.r,y:e.y+Math.sin(a)*e.r,vx:Math.cos(a)*165,vy:Math.sin(a)*165,t:3,dm:Math.min(e.dm*.5,S.hp*.25)})}}
- else if(e.col=='green'){e.pt=3;const h=Math.min(e.max*(e.rk?.05:.08),e.max-e.hp,e.max*.6-(e.fed||0));if(h>0){e.hp+=h;e.fed=(e.fed||0)+h;ring(e.x,e.y,e.r+24,0,COLORS.green.c)}}
- else if(e.col=='violet'){e.pt=e.rk?3.2:5;G.F.push({x:G.x,y:G.y,t:1.5,r:big?85:70,dm:Math.min(e.dm*.8,S.hp*.35)})}
- else e.pt=1}
+ else if(e.col=='violet'){e.pt=e.rk?3.2:5;G.F.push({x:G.x,y:G.y,t:1.5,r:big?85:70,dm:Math.min(e.dm*.8,S.hp*.35)})}}
+// how far you are from the middle of a square wave, measured the square way
+const squareDist=w=>{const x=G.x-w.x,y=G.y-w.y,c=Math.cos(w.a),n=Math.sin(w.a);return Math.max(Math.abs(x*c+y*n),Math.abs(y*c-x*n))};
 // The Reckoning: comes once, at level 55. Five lives, one per color, each fought with that color's power.
 const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:100};
 // rough damage per second your build can put on one target
 const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0));
 function reckoning(){G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
-function nextPhase(e){e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;G.Q=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
-function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
+function nextPhase(e){e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
+function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
 function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
  const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13+(G.rkWon?RECK.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;store();
@@ -314,14 +319,15 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  const around=(x,y,f)=>{const cx=Math.floor(x/CELL),cy=Math.floor(y/CELL);for(let i=-1;i<2;i++)for(let j=-1;j<2;j++){const c=grid.get((cx+i)*9973+cy+j);if(c)for(const e of c)if(f(e))return}};
  // enemies
  for(const e of G.E){const dx=G.x-e.x,dy=G.y-e.y,d=Math.hypot(dx,dy)||1;e.stun-=dt;let v=e.sp*(G.white>0?.5:1)*(e.stun>0?0:1)*(G.tr.drag&&d<S.ar+e.r?.65:1),ux=dx/d,uy=dy/d;
-  const red=e.col=='red';if(e.col)power(e,dt,d,ux,uy);
-  if(e.kind=='boss'||red){e.ch-=dt;if(e.ch<.9&&!e.cd)e.cd=[ux,uy];if(e.ch<.9){v=e.ch>0?0:red?450:330;if(red&&e.ch<0&&G.P.length<230)G.P.push({x:e.x+R()*e.r-e.r/2,y:e.y+R()*e.r-e.r/2,vx:-ux*90,vy:-uy*90,t:.35,e:1});[ux,uy]=e.cd;if(e.ch<-.8){e.ch=red?2.6:4.5;e.cd=null}}}
+  const red=e.col=='red';if(e.col){if(power(e,dt,d,ux,uy))return;v*=e.wind>0?0:e.col=='green'?1.7:1.2}
+  if(red||e.kind=='boss'&&!e.col){e.ch-=dt;if(e.ch<.9&&!e.cd)e.cd=[ux,uy];if(e.ch<.9){v=e.ch>0?0:red?450:330;if(red&&e.ch<0&&G.P.length<230)G.P.push({x:e.x+R()*e.r-e.r/2,y:e.y+R()*e.r-e.r/2,vx:-ux*90,vy:-uy*90,t:.35,e:1});[ux,uy]=e.cd;if(e.ch<-.8){e.ch=red?2.6:4.5;e.cd=null}}}
   e.x+=(ux*v+e.kx)*dt;e.y+=(uy*v+e.ky)*dt;e.kx*=.86;e.ky*=.86;e.hit-=dt;e.oh-=dt;e.a+=dt*(e.kind=='boss'?.5:.9);
   around(e.x,e.y,o=>{if(o===e)return;const ax=e.x-o.x,ay=e.y-o.y,q=e.r+o.r,m=ax*ax+ay*ay;if(m<q*q&&m>.01){const l=Math.sqrt(m),p=(q-l)*.16*(o.r>=e.r?1:.2);e.x+=ax/l*p;e.y+=ay/l*p}});
   if(G.white>0&&d<e.r+27&&e.hp>0){if(e.kind!='boss'){e.imm=0;hurt(e,e.hp*2)}else if(e.oh<=0){e.oh=.3;hurt(e,S.dmg*15)}}
   if(G.dash>0&&G.col.red&&d<e.r+20&&!G.ds.has(e)){G.ds.add(e);hurt(e,S.dmg*4)}
   if(e.hp>0&&d<e.r+8&&ouch(e.dm))return}
  for(const q of G.Q){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;if(q.t>0&&Math.hypot(q.x-G.x,q.y-G.y)<14&&G.inv<=0){q.t=0;if(ouch(q.dm))return}}G.Q=G.Q.filter(q=>q.t>0);
+ for(const w of G.W){w.r+=215*dt;const h=w.r*.707,q=squareDist(w);if(!w.hit&&Math.abs(q-h)<13&&G.inv<=0){w.hit=1;const dx=G.x-w.x,dy=G.y-w.y,l=Math.hypot(dx,dy)||1;G.kx=dx/l*320;G.ky=dy/l*320;if(ouch(w.dm))return}}G.W=G.W.filter(w=>w.r<w.max);
  for(const f of G.F){f.t-=dt;const dx=f.x-G.x,dy=f.y-G.y,d=Math.hypot(dx,dy)||1;if(d<190&&d>5&&G.dash<=0&&G.white<=0){const m=Math.min(d,58*dt);G.x+=dx/d*m;G.y+=dy/d*m}if(f.t<=0){ring(f.x,f.y,f.r,0,COLORS.violet.c);if(d<f.r&&ouch(f.dm))return}}G.F=G.F.filter(f=>f.t>0);
  G.shield-=dt;const tl=G.trail,h0=tl[0];if(!h0||Math.hypot(h0[0]-G.x,h0[1]-G.y)>4){tl.unshift([G.x,G.y]);if(tl.length>50)tl.pop()}
  if(G.col.violet){if((G.rift-=dt)<0){const n=near(G.x,G.y,230);if(n){G.rift=5;G.V={x:n.x,y:n.y,t:.9}}}
@@ -363,7 +369,8 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
 
 /* ---------- drawing ---------- */
 function poly(e,n,r,a){for(let i=0;i<=n;i++){const q=a+i*TAU/n,x=e.x+Math.cos(q)*r,y=e.y+Math.sin(q)*r;i?g.lineTo(x,y):g.moveTo(x,y)}}
-function shape(e){if(e.rk)return heroPath(e.col,e.x,e.y,e.r*1.08,e.a);const f=Math.atan2(G.y-e.y,G.x-e.x);switch(e.kind){case'tri':poly(e,3,e.r+2,f);break;case'dia':g.moveTo(e.x+Math.cos(f)*12,e.y+Math.sin(f)*12);g.lineTo(e.x-Math.sin(f)*5,e.y+Math.cos(f)*5);g.lineTo(e.x-Math.cos(f)*9,e.y-Math.sin(f)*9);g.lineTo(e.x+Math.sin(f)*5,e.y-Math.cos(f)*5);g.closePath();break;case'sq':poly(e,4,e.r+3,f+.785);break;case'hex':poly(e,6,e.r,e.a);break;
+const facing=e=>e.col=='red'?(e.cd?Math.atan2(e.cd[1],e.cd[0]):Math.atan2(G.y-e.y,G.x-e.x)):e.a;
+function shape(e){if(e.col)return heroPath(e.col,e.x,e.y,e.r*1.1,facing(e));const f=Math.atan2(G.y-e.y,G.x-e.x);switch(e.kind){case'tri':poly(e,3,e.r+2,f);break;case'dia':g.moveTo(e.x+Math.cos(f)*12,e.y+Math.sin(f)*12);g.lineTo(e.x-Math.sin(f)*5,e.y+Math.cos(f)*5);g.lineTo(e.x-Math.cos(f)*9,e.y-Math.sin(f)*9);g.lineTo(e.x+Math.sin(f)*5,e.y-Math.cos(f)*5);g.closePath();break;case'sq':poly(e,4,e.r+3,f+.785);break;case'hex':poly(e,6,e.r,e.a);break;
  default:for(let i=0;i<=24;i++){const q=e.a+i*TAU/24,r=i%2?e.r-8:e.r+5,x=e.x+Math.cos(q)*r,y=e.y+Math.sin(q)*r;i?g.lineTo(x,y):g.moveTo(x,y)}}}
 // inside a whiteout the screen is inverted, so colors are pre-inverted to come out true
 const C=h=>G.white>0?'#'+(0xffffff^parseInt(h.slice(1),16)).toString(16).padStart(6,'0'):h;
@@ -394,13 +401,15 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  for(const x of G.X)if(vis(x)){const s=x.v>3?2.6:1.6;g.fillRect(x.x-s,x.y-s,s*2,s*2)}
  g.lineWidth=1.6;const E=G.E.filter(vis);g.beginPath();for(const e of E)shape(e);g.fillStyle='#000';g.fill();g.stroke();for(const e of E)if(e.col)neon(()=>shape(e),COLORS[e.col].c,2.6);g.strokeStyle='#fff';g.lineWidth=1.6;
  g.fillStyle='#fff';g.beginPath();for(const e of E)if(e.hit>0)shape(e);g.fill();
- for(const e of E)if(e.r>20&&e.hit<=0&&!e.rk){g.beginPath();g.arc(e.x,e.y,(e.r-9)*Math.max(0,e.hp/e.max),0,TAU);g.fill();if(e.cd&&e.ch>0&&!e.rk){g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*265,e.y+e.cd[1]*265);g.stroke();g.setLineDash([])}}
+ for(const e of E)if(e.r>20&&e.hit<=0&&!e.rk){g.beginPath();const k=Math.max(0,e.hp/e.max);if(e.col)heroPath(e.col,e.x,e.y,e.r*.66*k,facing(e));else g.arc(e.x,e.y,(e.r-9)*k,0,TAU);g.fill();if(e.cd&&e.ch>0&&!e.rk){g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*265,e.y+e.cd[1]*265);g.stroke();g.setLineDash([])}}
  if(G.cls=='circle'){g.lineWidth=1.5;g.beginPath();g.arc(G.x,G.y,S.ar,0,TAU);g.stroke();const k=1-clamp(G.tick*S.rate*1.6,0,1);g.globalAlpha=.09+.08*(1-k);g.beginPath();g.arc(G.x,G.y,S.ar,0,TAU);g.fill();g.globalAlpha=1;
   if(G.tr.all){g.globalAlpha=.35;g.lineWidth=1;for(let i=0;i<4;i++){g.beginPath();g.arc(G.x,G.y,S.ar+((G.t*70+i*110)%440),0,TAU);g.stroke()}g.globalAlpha=1}}
  if(G.tr.laser&&G.beam!==null)for(const z of G.sp.mirror?[1,-1]:[1]){const c=Math.cos(G.beam)*z,n=Math.sin(G.beam)*z,L=W+H,w=(G.surge>1?15:9)+(calm?0:Math.sin(G.t*50)*1.5);for(const[al,k]of[[.15,3],[.35,1.8],[1,1]]){g.globalAlpha=al;g.lineWidth=w*k;g.beginPath();g.moveTo(G.x+c*16,G.y+n*16);g.lineTo(G.x+c*L,G.y+n*L);g.stroke()}}
  for(const b of G.B)if(b.main){const q=b.len/480;g.lineWidth=b.w?b.w*1.1:6;g.beginPath();g.moveTo(b.x,b.y);g.lineTo(b.x-b.vx*q,b.y-b.vy*q);g.stroke()}
  g.lineWidth=2.4;g.beginPath();for(const b of G.B)if(!b.main){const q=b.len/480;g.moveTo(b.x,b.y);g.lineTo(b.x-b.vx*q,b.y-b.vy*q)}g.stroke();
- for(const e of E){if(e.col=='blue'&&e.imm>0)neon(()=>g.arc(e.x,e.y,e.r+12,0,TAU),COLORS.blue.c,2.4);
+ for(const w of G.W)neon(()=>heroPath('blue',w.x,w.y,w.r,w.a),COLORS.blue.c,2.6);
+ for(const e of E){if(e.wind>0){const k=1-e.wind/.7;g.strokeStyle='#fff';g.lineWidth=1.5;g.setLineDash([5,7]);g.beginPath();heroPath('blue',e.x,e.y,e.kind=='boss'?250:190,e.a);g.stroke();g.setLineDash([]);neon(()=>heroPath('blue',e.x,e.y,e.r*(1.7-.6*k),e.a),COLORS.blue.c,2)}
+  if(e.link&&e.col=='green'){const dx=G.x-e.x,dy=G.y-e.y,l=Math.hypot(dx,dy)||1;neon(()=>{for(let i=0;i<=16;i++){const k=i/16,o=Math.sin(k*14-G.t*16)*7*Math.sin(k*Math.PI);const x=e.x+dx*k-dy/l*o,y=e.y+dy*k+dx/l*o;i?g.lineTo(x,y):g.moveTo(x,y)}},COLORS.green.c,2.2)}
   if(e.rk){const n=6-e.rk,z=e.r*.95;g.lineCap='round';g.strokeStyle=e.hit>0?'#000':'#fff';g.lineWidth=5;g.beginPath();for(const m of n==5?marks(3):[0,1,2,3].slice(0,n).map(i=>{const x=(i-(n-1)/2)*.2;return[x,-.28,x,.28]})){g.moveTo(e.x+m[0]*z,e.y+m[1]*z);g.lineTo(e.x+m[2]*z,e.y+m[3]*z)}g.stroke();g.lineCap='butt';
    if(e.cd&&e.ch>0){g.strokeStyle='#fff';g.lineWidth=2;g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*380,e.y+e.cd[1]*380);g.stroke();g.setLineDash([])}}}
  if(G.Q.length)neon(()=>{for(const q of G.Q){g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.11,q.y-q.vy*.11)}},COLORS.yellow.c,2.4);
