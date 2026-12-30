@@ -9,6 +9,7 @@ A black and white survivors-style game for phones, separate from Warm Word: http
 - At level 30 the player picks The Line (one potent shot) or The Circle (aura and area). Each later level is a point in that class's tree, all defined in `CLASSES`. A node opens when the one above it is full. Only 15 points per run (`POINTS`), then the usual three cards come back. The Laser is aimed by steering, never automatically.
 - Colored enemies take the shape they drop and have exactly one attack (`power`): red charges, blue sends a square shockwave, yellow fires five lines, green drains you while linked, violet opens a rift. The Reckoning (`RECK`) is a one-time super boss at level 55 with five lives, one per color.
 - From level 80 (`HARD_AT`) each level makes enemies tougher, faster, more numerous and harder-hitting (`HARD`).
+- The leaderboard is the player's own ten longest runs, in `save.runs` on the device. A shared one (Firebase Realtime Database) is planned but not set up.
 - There is also a Claude artifact called Tally. It is the same game without the install parts (manifest, icons, service worker, version line) and with its font from Google Fonts.
 
 Font: Azeret Mono (SIL Open Font License).

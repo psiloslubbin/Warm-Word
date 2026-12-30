@@ -49,7 +49,9 @@ p{margin:0 0 16px}
 .path em{position:absolute;right:-9px;bottom:-5px;background:#000;color:#fff;font-style:normal;font-weight:600;font-size:12px;line-height:1.1;padding:1px 3px}
 .path .full{background:#fff;color:#000}.path .shut{border-color:color-mix(in srgb,var(--c) 38%,#000);color:#666}.path .shut em{color:#888}.path .cap{border-radius:50%}.path .sel{outline:2px solid #fff;outline-offset:4px}
 .info{min-height:72px;margin:14px 0 12px}
-.build>span:first-child{max-width:40%}.build{font-size:14px;margin:0 0 18px}
+.build>span:first-child{max-width:40%}.board{list-style:none;margin:0 0 18px;padding:0}.board li{display:grid;grid-template-columns:28px 70px 1fr auto;gap:8px;align-items:center;border-top:1.5px solid #fff;padding:9px 6px;font-size:13px;line-height:1.35}
+.board .n,.board .t{font-weight:800;font-size:17px}.board .w{text-align:right}.board i{display:block;width:max-content;margin:0 0 3px auto;font-style:normal;border:1.5px solid var(--c);padding:0 5px}.board .new{background:#fff;color:#000}
+.build{font-size:14px;margin:0 0 18px}
 </style></head><body>
 <canvas id="c"></canvas>
 <div id="hud" hidden><div id="xp"></div><div id="row"><span id="lv"></span><span id="tm"></span><span id="dp"></span></div>
@@ -120,11 +122,12 @@ const CLASSES={
 const TINT={line:'#ff5a3c',Beam:'#ff4f9a',Impact:'#ff8a1f',Precision:'#ffd84a',circle:'#5b7cff',Aura:'#3dffc0',Waves:'#38b6ff',Moons:'#bda6ff'};
 for(const c in CLASSES)CLASSES[c].nodes=Object.values(CLASSES[c].paths).flat();
 /* ---------- save ---------- */
-let save={ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:0,hp:0,rate:0,luck:0}};
+let save={runs:[],ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:0,hp:0,rate:0,luck:0}};
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
+if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=13;let updated=false; // keep VER equal to the number in sw.js
+const VER=14;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -213,10 +216,15 @@ function nextPhase(e){e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1
 function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
 function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
- const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13+(G.rkWon?RECK.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;store();
+ const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13+(G.rkWon?RECK.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;const rank=logRun();store();
  mode='dead';stick=null;$('hud').hidden=true;
- show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),...(G.rkDone?[['The Reckoning',G.rkWon?'Beaten':'Not beaten']]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button>`);
+ show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Your runs',rank?nth(rank)+' longest':'Not in your top 10'],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),...(G.rkDone?[['The Reckoning',G.rkWon?'Beaten':'Not beaten']]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button><button class="go" id="boardB">Leaderboard</button>`);$('boardB').onclick=tap(board);
  $('again').onclick=tap(start);$('shopB').onclick=tap(menu)}
+// your ten longest runs, on this device
+const nth=n=>n+(n>3?'th':['st','nd','rd'][n-1]);
+function logRun(){const run={t:Math.round(G.t*10)/10,l:G.lvl,k:G.kills,c:G.cls,r:G.rkWon?1:0,at:Date.now()};save.runs=[...save.runs,run].sort((a,b)=>b.t-a.t).slice(0,10);return save.runs.indexOf(run)+1}
+function board(){mode='menu';$('hud').hidden=true;if(!demo)reset(true);const latest=Math.max(...save.runs.map(x=>x.at||0));
+ show(`<h2>Leaderboard</h2><p>Your ten longest runs on this device.</p>${save.runs.length?`<ol class="board">${save.runs.map((x,i)=>`<li class="${x.at&&x.at==latest?'new':''}"><b class="n">${i+1}</b><b class="t">${clock(x.t)}</b><span class="d">${x.l?`Level ${x.l}<br>${fmt(x.k)} kills`:'From before the leaderboard'}${x.r?'<br>Beat The Reckoning':''}</span><span class="w">${CLASSES[x.c]?`<i style="--c:${TINT[x.c]}">${CLASSES[x.c].n.slice(4)}</i>`:''}${x.at?new Date(x.at).toLocaleDateString(undefined,{month:'short',day:'numeric'}):''}</span></li>`).join('')}</ol>`:'<p>No runs yet. Finish one and it shows up here.</p>'}<button class="go solid" id="back">Back</button>`);$('back').onclick=tap(menu)}
 const rows=a=>a.map(r=>`<div class="line"><span>${r[0]}</span><b>${r[1]}</b></div>`).join('');
 
 /* ---------- loot ---------- */
@@ -264,9 +272,10 @@ function pause(){if(mode!='play')return;mode='pause';stick=null;
 function flipButton(then){const b=$('flip');if(!b)return;const t=()=>b.textContent='Steering: '+(save.flip?'reversed':'normal');t();b.onclick=()=>{save.flip=!save.flip;holds.clear();store();t();then?.()}}
 function menu(){if(updated)return location.reload();mode='menu';$('hud').hidden=true;if(!demo)reset(true);
  const shop=()=>Object.keys(META).map(k=>`<button data-u="${k}" ${save.ink<cost(k)?'disabled':''}><b>${META[k][0]} ${save.up[k]||''}</b>${META[k][1]}<br>${cost(k)} ink</button>`).join('');
- show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<p style="margin:14px 0 10px">Ink: <b id="ink">${save.ink}</b>. Upgrades here are permanent.</p><div class="shop" id="shop">${shop()}</div><p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
+ show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><p style="margin:14px 0 10px">Ink: <b id="ink">${save.ink}</b>. Upgrades here are permanent.</p><div class="shop" id="shop">${shop()}</div><p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
  const sh=()=>{const all=foundAll();$('sf').textContent=all?(save.first?'You start each run as '+COLORS[save.first].n+'.':'All 5 found. Tap one to start each run as it.'):`Shapes found: ${Object.keys(save.found).length} of 5`;$('shapes').innerHTML=Object.keys(COLORS).map(c=>all?`<button data-c="${c}" aria-label="Start as ${COLORS[c].n}" aria-pressed="${save.first==c}" style="padding:6px;background:#000;border-color:${save.first==c?'#fff':'transparent'}">${icon(c,1,40)}</button>`:icon(c,save.found[c],40)).join('')};sh();
  $('shapes').onclick=e=>{const b=e.target.closest('button');if(b){save.first=save.first==b.dataset.c?'':b.dataset.c;store();sh()}};
+ $('boardB').onclick=tap(board);
  const how=()=>$('how').textContent=!steer()?'Drag anywhere to move. Your circle shoots on its own.':`You never stop moving. Hold the left side to curve ${save.flip?'right':'left'}, the right side to curve ${save.flip?'left':'right'}, both to dash. Shooting is automatic.`;how();flipButton(how);
  $('go').onclick=tap(start);
  $('shop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.u;save.ink-=cost(k);save.up[k]++;store();$('ink').textContent=save.ink;$('shop').innerHTML=shop()}}
