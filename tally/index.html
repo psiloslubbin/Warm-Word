@@ -127,7 +127,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=14;let updated=false; // keep VER equal to the number in sw.js
+const VER=15;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -401,6 +401,9 @@ function drawLoot(vis){
   const p=(o.t%1.6)/1.6;if(o.q>1||o.t<1.6){g.strokeStyle='#fff';g.lineWidth=2.5*(1-p)+.2;g.beginPath();g.arc(o.x,o.y,z*.6+p*(26+o.q*12),0,TAU);g.stroke()}
   tag(o.x,o.y,z,o.q);label(o,TAG[o.q].n,z/2+15)}
  g.fillStyle=g.strokeStyle='#fff'}
+// thumb guides: a curved arrow in each corner, bent the way that side turns you. Bright while held.
+function turnArrow(x,y,s,held){g.save();g.lineCap=g.lineJoin='round';const p=()=>{g.beginPath();g.moveTo(x-s*11,y+20);g.quadraticCurveTo(x-s*11,y-9,x+s*15,y-9);g.moveTo(x+s*5,y-19);g.lineTo(x+s*15,y-9);g.lineTo(x+s*5,y+1);g.stroke()};
+ g.strokeStyle='#000';g.lineWidth=8;g.globalAlpha=.6;p();g.strokeStyle='#fff';g.lineWidth=held?4.5:3;g.globalAlpha=held?1:.45;p();g.restore()}
 function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(!demo&&G.kills){g.fillStyle='#1c1c1c';g.textAlign='center';g.textBaseline='middle';const s=fmt(G.kills);g.font=`800 ${Math.min(190,W*1.45/Math.max(2,s.length))}px "Azeret Mono",monospace`;g.fillText(s,W/2,H/2)}
  const sx=calm?0:(R()-.5)*shake,sy=calm?0:(R()-.5)*shake;g.save();g.translate(W/2-G.x+sx,H/2-G.y+sy);
@@ -443,7 +446,8 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  // pointers to loot off screen
  for(const o of[...G.L,...G.E.filter(e=>e.col)]){const x=o.x-G.x+W/2,y=o.y-G.y+H/2;if(x>0&&x<W&&y>0&&y<H)continue;const a=Math.atan2(y-H/2,x-W/2),PX=W/2,PY=H/2,k=Math.min((W/2-18)/Math.abs(Math.cos(a)),(H/2-70)/Math.abs(Math.sin(a)));g.fillStyle=o.col?C(COLORS[o.col].c):'#fff';g.beginPath();poly({x:W/2+Math.cos(a)*k,y:H/2+Math.sin(a)*k},3,o.q==3||o.col?11:7,a);g.fill();if(!o.col&&o.q>=0)tag(PX+Math.cos(a)*(k-20),PY+Math.sin(a)*(k-20),15+o.q*3,o.q)}g.fillStyle='#fff';
  if(steer()&&!demo){let[l,q]=sides();if(save.flip)[l,q]=[q,l];g.fillStyle='#fff';if(l)g.fillRect(0,H-5,W/2-4,5);if(q)g.fillRect(W/2+4,H-5,W/2-4,5);
-  if(mode=='play'&&G.used2<2&&G.t<14){g.font='600 14px "Azeret Mono",monospace';g.textAlign='center';g.fillText('Hold: '+(save.flip?'right':'left'),W*.25,H-92);g.fillText('Hold: '+(save.flip?'left':'right'),W*.75,H-92);g.fillText('Both: dash',W/2,H-62)}}
+  if(mode=='play'&&G.used2<2&&G.t<14){g.font='600 14px "Azeret Mono",monospace';g.textAlign='center';g.fillText('Hold a side to turn',W/2,H-108);g.fillText('Both: dash',W/2,H-84)}
+  if(mode=='play'){turnArrow(44,H-96,save.flip?1:-1,l);turnArrow(W-44,H-96,save.flip?-1:1,q)}}
  if(stick){g.lineWidth=1.2;g.beginPath();g.arc(stick.x/Z,stick.y/Z,52/Z,0,TAU);g.stroke();g.beginPath();g.arc((stick.x+stick.dx*52)/Z,(stick.y+stick.dy*52)/Z,14/Z,0,TAU);g.fill()}
  if(G.rk){const e=G.rk,y=$('row').getBoundingClientRect().bottom/Z+9,w=(W-32-16-52/Z)/5;for(let i=0;i<5;i++){const x=16+i*(w+4),live=5-i>=e.rk,now=5-i==e.rk;g.fillStyle='#333';g.fillRect(x,y,w,6);if(live){g.fillStyle=now?C(COLORS[e.col].c):'#fff';g.fillRect(x,y,now?w*clamp(e.hp/e.max,0,1):w,6)}}g.fillStyle='#fff'}
  if(G.wr>0){g.save();g.globalCompositeOperation='difference';g.fillStyle='#fff';g.beginPath();g.arc(W/2,H/2,G.wr,0,TAU);g.fill();g.restore()}
