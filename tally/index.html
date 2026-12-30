@@ -69,7 +69,7 @@ const SKILLS={
  split:{n:'Split',max:5,d:'+1 line per volley',i:'M22 40V24M22 24L8 6M22 24V4M22 24L36 6'},
  pierce:{n:'Pierce',max:4,d:'Lines pass through +1 enemy',i:'M22 42V2M12 22a10 10 0 1 0 20 0a10 10 0 1 0-20 0'},
  rapid:{n:'Rapid',max:6,d:'Fire 18% faster',i:'M10 40V28M10 20V8M22 34V22M22 14V2M34 40V28M34 20V8'},
- sharpen:{n:'Sharpen',max:99,d:'+4 base damage',i:'M15 42V16L22 3L29 16V42M15 16H29M22 3V10'},
+ sharpen:{n:'Sharpen',max:99,d:n=>`+${4+2*n} base damage. Each one adds more than the last`,i:'M15 42V16L22 3L29 16V42M15 16H29M22 3V10'},
  power:{n:'Power',max:99,d:'+20% damage',i:'M18 42V2M22 42V2M26 42V2'},
  bounce:{n:'Ricochet',max:4,d:'Lines jump to +1 more enemy',i:'M4 38L16 8L28 36L40 6'},
  burst:{n:'Burst',max:5,d:'+15% chance a kill bursts into lines',i:'M22 16V2M22 28V42M16 22H2M28 22H42M17 17L8 8M27 27L36 36M27 17L36 8M17 27L8 36'},
@@ -128,7 +128,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=17;let updated=false; // keep VER equal to the number in sw.js
+const VER=18;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -140,7 +140,7 @@ function reset(isDemo){demo=isDemo;
  G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
- S={dmg:(10+4*l('sharpen'))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
+ S={dmg:(10+l('sharpen')*(l('sharpen')+3))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
  rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:l('pierce'),len:G.sp.dinner?44:22,bounce:l('bounce'),burst:.15*l('burst'),
  orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
  S.ld=S.dmg;S.or=5;S.od=S.dmg*.8*(1+.35*T('mass'));S.os=1+.25*T('spin');S.orbit+=T('moon');if(T('big'))S.or=10;
@@ -273,7 +273,7 @@ function tree(point){mode=point?'pick':'pause';stick=null;const c=CLASSES[G.cls]
 function levelUp(){G.queue--;const o=options();if(demo)return take(pick(o));
  if(!G.cls&&G.lvl-G.queue>=CLASS_AT)return chooseClass();
  if(G.cls&&spent()<POINTS)return tree(true);
- mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):'New'}</span></b>${s.d}</span></button>`}).join(''));
+ mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):'New'}</span></b>${typeof s.d=='function'?s.d(l):s.d}</span></button>`}).join(''));
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
  const sk=Object.keys(G.sk).map(k=>SKILLS[k].n+' '+G.sk[k]).join(', '),sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
