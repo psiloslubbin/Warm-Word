@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Tally</title>
-<meta name="claude:search" content="A black and white survivors-style arcade game for phones. You steer an always-moving white circle with two thumbs, left to curve left, right to curve right and both to dash, while it automatically fires lines at swarms of outlined shapes. Level up to choose skills, collect loot from elites and bosses, and spend ink on permanent upgrades. The only color is neon and comes from rare super enemies, which drop glowing shapes that transform the hero; uniting all five turns the world white. Minimal bullet heaven, roguelite, numbers go up.">
+<meta name="claude:search" content="A black and white survivors-style arcade game for phones. You steer an always-moving white circle with two thumbs, left to curve left, right to curve right and both to dash, while it automatically fires lines at swarms of outlined shapes. Level up to choose skills, collect loot from elites and bosses, and spend ink on permanent upgrades. The only color is neon and comes from special bosses, which drop glowing shapes that attach to the hero and combine into one bigger form; uniting all five turns the world white. Minimal bullet heaven, roguelite, numbers go up.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
 <meta name="description" content="A black and white survivors game. Two thumbs, numbers go up.">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png">
@@ -76,11 +76,11 @@ const SKILLS={
  orbit:{n:'Orbit',max:6,d:'+1 dot circling you',i:'M6 22a16 16 0 1 0 32 0a16 16 0 1 0-32 0M19 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M19 22h6'},
  pulse:{n:'Pulse',max:5,d:'A ring pushes and hurts what is near',i:'M19 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11 22a11 11 0 1 0 22 0a11 11 0 1 0-22 0M3 22a19 19 0 1 0 38 0a19 19 0 1 0-38 0'},
  crit:{n:'Keen',max:6,d:'+6% critical chance. Past 100%, crits can hit for triple',i:'M22 2L26 18L42 22L26 26L22 42L18 26L2 22L18 18Z'},
- swift:{n:'Swift',max:4,d:'Move 10% faster',i:'M6 8L20 22L6 36M22 8L36 22L22 36'},
+ swift:{n:'Swift',max:2,d:'Move 10% faster',i:'M6 8L20 22L6 36M22 8L36 22L22 36'},
  magnet:{n:'Magnet',max:3,d:'Pickup range +50%',i:'M8 4V22a14 14 0 0 0 28 0V4M4 10H12M32 10H40'},
  vigor:{n:'Vigor',max:99,d:'+20 max health, heal 40',i:'M22 6V38M6 22H38'}};
 const TIERS=['Plain','Fine','Rare'],TM=[1,2,4];
-const ITEMS=[['Nib','dmg',.08,'damage'],['Spring','rate',.05,'fire rate'],['Needle','crit',.02,'crit chance'],['Barb','critd',.1,'crit damage'],['Casing','hp',10,'max health'],['Wheel','spd',.03,'move speed'],['Lens','xp',.06,'experience'],['Thread','regen',.3,'health per second']];
+const ITEMS=[['Nib','dmg',.08,'damage'],['Spring','rate',.05,'fire rate'],['Needle','crit',.02,'crit chance'],['Barb','critd',.1,'crit damage'],['Casing','hp',10,'max health'],['Lens','xp',.06,'experience'],['Thread','regen',.3,'health per second']];
 const SPECIAL={ // name, text, how likely (1 if missing, 0 = never at random)
  carry:['Carry the One','All your damage is doubled.',0],
  mirror:['Mirror','Every volley also fires behind you.'],
@@ -100,7 +100,7 @@ const COLORS={
  green:{n:'Aurora Hexagon',s:'Aurora',c:'#2bff88',c2:'#19c8ff',d:()=>'Every 5th kill heals you.'},
  violet:{n:'Ultraviolet Diamond',s:'Ultraviolet',c:'#9a3dff',c2:'#ff45ec',d:()=>'Every 5 seconds, a rift drags enemies together and bursts.'}};
 const SPECIAL_ODDS={hex:.07,boss:.5};
-const SUPER={hex:.06,boss:.25,hp:2.5};
+const SUPER={boss:.55,hp:2.5}; // only bosses can be colored
 const META={dmg:['Stronger','+10% damage'],hp:['Thicker','+10 health'],rate:['Quicker','+4% fire rate'],luck:['Luckier','Better loot']};
 const KIND={ // radius, health, speed, damage, xp
  tri:[9,10,46,8,1],dia:[7,9,82,7,2],sq:[14,55,31,14,4],hex:[23,260,37,20,16],boss:[40,2400,33,30,80]};
@@ -128,7 +128,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=16;let updated=false; // keep VER equal to the number in sw.js
+const VER=17;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -137,12 +137,12 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,trail:[],elites:0,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+4*l('sharpen'))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
  rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:l('pierce'),len:G.sp.dinner?44:22,bounce:l('bounce'),burst:.15*l('burst'),
- orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')+b('spd')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
+ orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
  S.ld=S.dmg;S.or=5;S.od=S.dmg*.8*(1+.35*T('mass'));S.os=1+.25*T('spin');S.orbit+=T('moon');if(T('big'))S.or=10;
  if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.dmg*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.2*T('sever')}
  if(G.cls=='circle'){S.ld=S.dmg*.5;S.ar=95*(1+.15*T('wide'));S.ad=S.dmg*.5*(1+.2*(S.n-1))*(1+.25*T('grind'));S.wd=S.dmg*1.5*T('ripple')*(1+.3*T('swell'));S.wr=170*(1+.15*T('swell'));S.we=3*(1-.2*T('tempo'))}}
@@ -152,7 +152,7 @@ const steer=()=>save.ctl=='steer',DASH=2.4;
 const HARD_AT=80;let over=()=>demo?0:Math.max(0,G.lvl-HARD_AT+1);
 const HARD={hp:n=>1.15**n,speed:n=>1+Math.min(.45,.02*n),damage:n=>1+Math.min(1,.03*n),spawn:n=>1+Math.min(1.5,.05*n),color:n=>n?2:1,boss:n=>n?80:120};
 function superColor(kind){if(demo||!SUPER[kind])return null;
- const first=kind=='hex'&&++G.elites==2&&!Object.keys(save.found).length; // the very first one is a sure thing
+ const first=!Object.keys(save.found).length; // the very first one is a sure thing
  if(!first&&R()>=SUPER[kind]*(1+S.luck*.1)*HARD.color(over()))return null;
  const all=Object.keys(COLORS),un=all.filter(c=>!G.col[c]);return pick(un.length?un:all)}
 function enemy(kind,x,y){const k=KIND[kind],col=superColor(kind),h=k[1]*hpScale(G.t)*(kind=='boss'?1+G.bossN*.5:1)*(col?SUPER.hp:1)*HARD.hp(over());if(col)toast(COLORS[col].s+' is here',COLORS[col].c);
@@ -239,10 +239,11 @@ const rows=a=>a.map(r=>`<div class="line"><span>${r[0]}</span><b>${r[1]}</b></di
 
 /* ---------- loot ---------- */
 let gid=0;const icon=(c,on,z)=>{const k=COLORS[c],i='g'+gid++;return`<svg width="${z}" height="${z}" viewBox="-24 -24 48 48" aria-hidden="true" ${on?`style="filter:drop-shadow(0 0 ${z/14}px ${k.c})"`:''}><linearGradient id="${i}" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="${k.c}"/><stop offset="1" stop-color="${k.c2}"/></linearGradient><path d="${'M'+heroPts(c,0,0,17,-Math.PI/2).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}Z" fill="${on?`url(#${i})`:'none'}" stroke="${on?k.c:'#fff'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`};
-const wheel=z=>`<svg width="${z}" height="${z}" viewBox="-30 -30 60 60" aria-hidden="true"><circle r="12" fill="#fff"/>${Object.keys(COLORS).map((c,i)=>{const p=a=>(Math.cos(a)*22).toFixed(2)+' '+(Math.sin(a)*22).toFixed(2),a=i*TAU/5;return`<path d="M${p(a+.14)}A22 22 0 0 1 ${p(a+TAU/5-.14)}" fill="none" stroke="${COLORS[c].c}" stroke-width="3" stroke-linecap="round" style="filter:drop-shadow(0 0 3px ${COLORS[c].c})"/>`}).join('')}</svg>`;
-function spectrum(){G.prism=1;G.wcd=0;save.spectrum=1;store();mode='loot';stick=null;show(`<div class="big">${wheel(150)}<h2 style="margin-top:14px">Full Spectrum</h2><p style="margin:0">All five colors make white. Every ${WHITE.every} seconds the whole world turns white. For ${WHITE.lasts} seconds nothing can hurt you, and everything you touch is erased.</p></div><button class="go solid" id="ok">Unite them</button>`);$('ok').onclick=tap(resume)}
-function become(c){const again=G.col[c];G.col[c]=(again||0)+1;G.form=c;calc();save.found[c]=1;store();
- mode='loot';stick=null;const k=COLORS[c];show(`<div class="big" style="border-color:${k.c};outline-color:${k.c};box-shadow:0 0 34px ${k.c}55">${icon(c,1,120)}<h2 style="margin-top:14px">${k.n}</h2><p style="margin:0">${again?'You already carry this one, so its power grows.':k.d()}</p></div><button class="go solid" id="ok">${G.prism?'Take it':'Become it'}</button>`);$('ok').onclick=tap(!G.prism&&Object.keys(COLORS).every(c=>G.col[c])?spectrum:resume)}
+// the combined body as a picture, nose up
+const body=(col,z,ringed)=>`<svg width="${z}" height="${z}" viewBox="-62 -62 124 124" aria-hidden="true">${parts(col).map(p=>{const x=p.s,y=-p.f,k=COLORS[p.c];return p.c?`<path d="M${heroPts(p.c,x,y,p.r,p.a-Math.PI/2).map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}Z" fill="${k.c}" stroke="#000" stroke-width="1" style="filter:drop-shadow(0 0 4px ${k.c})"/>`:`<circle r="${p.r}" fill="#fff"/>`}).join('')}${ringed?Object.keys(COLORS).map((c,i)=>{const p=a=>(Math.cos(a)*54).toFixed(1)+' '+(Math.sin(a)*54).toFixed(1),a=i*TAU/5;return`<path d="M${p(a+.14)}A54 54 0 0 1 ${p(a+TAU/5-.14)}" fill="none" stroke="${COLORS[c].c}" stroke-width="3" stroke-linecap="round"/>`}).join(''):''}</svg>`;
+function spectrum(){G.prism=1;G.wcd=0;save.spectrum=1;store();mode='loot';stick=null;show(`<div class="big">${body(G.col,190,1)}<h2 style="margin-top:14px">Full Spectrum</h2><p style="margin:0">All five shapes are one. Every ${WHITE.every} seconds the whole world turns white. For ${WHITE.lasts} seconds nothing can hurt you, and everything you touch is erased.</p></div><button class="go solid" id="ok">Unite them</button>`);$('ok').onclick=tap(resume)}
+function become(c){const again=G.col[c];G.col[c]=(again||0)+1;G.form=c;const many=Object.keys(G.col).length>1;if(many&&!again)G.join={c,all:Object.keys(G.col).length==2,t:.6};calc();save.found[c]=1;store();
+ mode='loot';stick=null;const k=COLORS[c];show(`<div class="big" style="border-color:${k.c};outline-color:${k.c};box-shadow:0 0 34px ${k.c}55">${many&&!again?body(G.col,170):icon(c,1,120)}<h2 style="margin-top:14px">${k.n}</h2><p style="margin:0">${again?'You already carry this one, so its power grows.':k.d()}</p></div><button class="go solid" id="ok">${again?'Take it':many?'Combine':'Become it'}</button>`);$('ok').onclick=tap(!G.prism&&Object.keys(COLORS).every(c=>G.col[c])?spectrum:resume)}
 // a third entry in SPECIAL is how likely it is next to the others (1 if missing)
 function weighted(a){const w=k=>SPECIAL[k][2]??1;let n=R()*a.reduce((t,k)=>t+w(k),0);for(const k of a)if((n-=w(k))<0)return k;return a[0]}
 function loot(l){if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]&&(k==l.id||SPECIAL[k][2]!==0));
@@ -350,7 +351,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  for(const q of G.Q){q.x+=q.vx*dt;q.y+=q.vy*dt;q.t-=dt;if(q.t>0&&Math.hypot(q.x-G.x,q.y-G.y)<14&&G.inv<=0){q.t=0;if(ouch(q.dm))return}}G.Q=G.Q.filter(q=>q.t>0);
  for(const w of G.W){w.r+=215*dt;const h=w.r*.707,q=squareDist(w);if(!w.hit&&Math.abs(q-h)<13&&G.inv<=0){w.hit=1;const dx=G.x-w.x,dy=G.y-w.y,l=Math.hypot(dx,dy)||1;G.kx=dx/l*320;G.ky=dy/l*320;if(ouch(w.dm))return}}G.W=G.W.filter(w=>w.r<w.max);
  for(const f of G.F){f.t-=dt;const dx=f.x-G.x,dy=f.y-G.y,d=Math.hypot(dx,dy)||1;if(d<190&&d>5&&G.dash<=0&&G.white<=0){const m=Math.min(d,58*dt);G.x+=dx/d*m;G.y+=dy/d*m}if(f.t<=0){ring(f.x,f.y,f.r,0,COLORS.violet.c);if(d<f.r&&ouch(f.dm))return}}G.F=G.F.filter(f=>f.t>0);
- G.shield-=dt;const tl=G.trail,h0=tl[0];if(!h0||Math.hypot(h0[0]-G.x,h0[1]-G.y)>4){tl.unshift([G.x,G.y]);if(tl.length>50)tl.pop()}
+ G.shield-=dt;if(G.join&&(G.join.t-=dt)<=0){G.join=null;ring(G.x,G.y,110,0);shake=9}
  if(G.col.violet){if((G.rift-=dt)<0){const n=near(G.x,G.y,230);if(n){G.rift=5;G.V={x:n.x,y:n.y,t:.9}}}
   const v=G.V;if(v){v.t-=dt;for(const e of G.E){const dx=v.x-e.x,dy=v.y-e.y,d=Math.hypot(dx,dy)||1;if(d<170&&d>8&&e.kind!='boss'){const m=Math.min(d,230*dt);e.x+=dx/d*m;e.y+=dy/d*m}}
    if(v.t<=0){ring(v.x,v.y,95,S.dmg*3*G.col.violet,COLORS.violet.c);G.V=null}}}
@@ -398,6 +399,14 @@ const C=h=>G.white>0?'#'+(0xffffff^parseInt(h.slice(1),16)).toString(16).padStar
 function neon(path,c,w){g.save();g.strokeStyle=C(c);g.lineJoin=g.lineCap='round';for(const[a,k]of[[.12,7],[.25,3.6],[1,1.5]]){g.globalAlpha=a;g.lineWidth=w*k;g.beginPath();path();g.stroke()}g.globalAlpha=.75;g.strokeStyle=G.white>0?'#000':'#fff';g.lineWidth=w*.45;g.beginPath();path();g.stroke();g.restore()}
 function sheen(k,x,y,r){const a=performance.now()/900,dx=Math.cos(a)*r,dy=Math.sin(a)*r,f=g.createLinearGradient(x-dx,y-dy,x+dx,y+dy);f.addColorStop(.1,C(COLORS[k].c));f.addColorStop(1,C(COLORS[k].c2));return f}
 function heroPts(c,x,y,r,a){const o=[],n={red:3,blue:4,yellow:10,green:6,violet:4}[c];for(let i=0;i<n;i++){let q=a+i*TAU/n+(c=='blue'?.785:0),k=r;if(c=='yellow')k=i%2?r*.48:r*1.1;if(c=='violet')k=i%2?r*.62:r*1.15;o.push([x+Math.cos(q)*k,y+Math.sin(q)*k])}return o}
+// Two or more shapes combine into one body. f = forward, s = sideways, turned with your heading.
+// Hexagon is the body, triangle the nose, squares the shoulders, diamonds the wings, star the tail.
+function parts(col){const h=!!col.green,b=h?15:12,o=[],q=!!col.blue;
+ if(col.violet)for(const k of[-1,1])o.push({c:'violet',f:q?-7:-5,s:k*(b+(q?20:9)),r:q?13:14,a:k*2});
+ if(col.yellow)o.push({c:'yellow',f:-(b+8),s:0,r:11,a:Math.PI});
+ if(col.blue)for(const k of[-1,1])o.push({c:'blue',f:2,s:k*(b+6.5),r:10,a:0});
+ if(col.red)o.push({c:'red',f:b+5.5,s:0,r:12,a:0});
+ o.push({c:h?'green':null,f:0,s:0,r:b,a:0,core:1});return o}
 function heroPath(c,x,y,r,a){if(!c)return g.arc(x,y,r,0,TAU);heroPts(c,x,y,r,a).forEach((p,i)=>i?g.lineTo(...p):g.moveTo(...p));g.closePath()}
 // loot tiers read as a tally: | || ||| and a crossed five
 const TAG=[{n:'Plain',z:19,beam:0},{n:'Fine',z:24,beam:80,w:2},{n:'Rare',z:29,beam:170,w:4},{n:'Special',z:37,beam:380,w:7}];
@@ -439,7 +448,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(G.Q.length&&!G.rk?.zero)neon(()=>{for(const q of G.Q)if(!q.o){g.moveTo(q.x,q.y);g.lineTo(q.x-q.vx*.11,q.y-q.vy*.11)}},COLORS.yellow.c,2.4);
  for(const f of G.F){neon(()=>g.arc(f.x,f.y,f.r,0,TAU),COLORS.violet.c,1.4);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(f.x,f.y,f.r*Math.max(0,f.t/1.5),0,TAU);g.stroke()}g.strokeStyle=g.fillStyle='#fff';
  if(G.V){const v=G.V;neon(()=>g.arc(v.x,v.y,20+110*v.t/.9,0,TAU),COLORS.violet.c,1.6)}
- g.beginPath();for(const p of G.P)if(!p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}g.lineWidth=1.2;g.stroke();if(G.dash>-.3&&G.col.red&&!G.prism)neon(()=>{for(const p of G.P)if(p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}},COLORS.red.c,1.6);
+ g.beginPath();for(const p of G.P)if(!p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}g.lineWidth=1.2;g.stroke();if(G.dash>-.3&&G.col.red)neon(()=>{for(const p of G.P)if(p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}},COLORS.red.c,1.6);
  for(const o of G.O){if(o.c){neon(()=>g.arc(o.x,o.y,o.r,0,TAU),o.c,1+3*(1-o.r/o.max));continue}g.lineWidth=1+4*(1-o.r/o.max);g.beginPath();g.arc(o.x,o.y,o.r,0,TAU);g.stroke()}
  if(G.tr.saturn){g.lineWidth=S.or;g.setLineDash([26,4]);g.lineDashOffset=-G.orb*64;g.beginPath();g.arc(G.x,G.y,64,0,TAU);g.stroke();g.setLineDash([])}else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit;g.beginPath();g.arc(G.x+Math.cos(a)*64,G.y+Math.sin(a)*64,S.or,0,TAU);g.fill()}
  drawLoot(vis);
@@ -447,16 +456,20 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  {const e=G.rk;if(e&&e.zero){g.strokeStyle='#fff';if(e.cd&&e.ch>0){g.lineWidth=2;g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*330,e.y+e.cd[1]*330);g.stroke();g.setLineDash([])}
   if(e.imm<=0||calm||(e.imm*12|0)%2){const wob=calm?1:1+Math.sin(G.t*5)*.03;g.fillStyle='#000';g.beginPath();g.ellipse(e.x,e.y,e.r*.8*wob,e.r*1.08/wob,0,0,TAU);g.fill();g.lineWidth=e.hit>0?17:12;g.stroke();if(e.zero>1){g.lineWidth=2;g.beginPath();g.ellipse(e.x,e.y,e.r*.8+12,e.r*1.08+12,0,0,TAU);g.stroke()}if(e.zero>2){g.beginPath();g.ellipse(e.x,e.y,e.r*.8+18,e.r*1.08+18,0,0,TAU);g.stroke()}}
   g.fillStyle='#000';g.lineWidth=2.6;g.beginPath();for(const q of G.Q)if(q.o){g.moveTo(q.x+5,q.y);g.ellipse(q.x,q.y,5,7,0,0,TAU)}g.fill();g.stroke();g.fillStyle='#fff'}}
- // you: how full the shape is = health. Earlier shapes trail behind.
- g.strokeStyle='#fff';const F=G.prism?null:G.form,ha=steer()?G.dir:-Math.PI/2,hr=F?15:G.prism?13:11;
- const hero=()=>{if(F&&!G.prism)Object.keys(G.col).filter(c=>c!=F).forEach((c,i)=>{const p=G.trail[Math.min(G.trail.length-1,7+i*5)];if(p){g.fillStyle=sheen(c,p[0],p[1],7);g.beginPath();heroPath(c,p[0],p[1],6.5,ha);g.fill()}});
- if(G.col.blue&&G.shield<=0){g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(G.x,G.y,30,0,TAU);g.stroke()}
- if(G.inv<=0||calm||G.dash>0||G.white>0||(G.inv*14|0)%2==0){const pa=()=>heroPath(F,G.x,G.y,hr,ha);g.fillStyle='#000';g.beginPath();pa();g.fill();g.save();g.clip();g.fillStyle=F?sheen(F,G.x,G.y,hr):'#fff';const m=hr*1.15,h=2*m*clamp(G.hp/S.hp,0,1);g.fillRect(G.x-m,G.y+m-h,2*m,h);g.restore();
-  if(F)neon(pa,COLORS[F].c,1.5);else{g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();pa();g.stroke()}}
+ // you: how full your body is = health
+ g.strokeStyle='#fff';const F=G.form,ha=G.dir,many=Object.keys(G.col).length>1,hr=many?34:F?15:11;
+ const hero=()=>{
+ if(G.col.blue&&G.shield<=0){g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(G.x,G.y,many?47:30,0,TAU);g.stroke()}
+ if(G.inv<=0||calm||G.dash>0||G.white>0||(G.inv*14|0)%2==0){const cs=Math.cos(ha),sn=Math.sin(ha);
+  for(const p of many?parts(G.col):[{c:F,f:0,s:0,r:F?15:11,a:0,core:1}]){let f=p.f,q=p.s; // a new piece flies in and locks on
+   if(G.join&&!p.core&&(G.join.all||p.c==G.join.c)){const k=1+9*(G.join.t/.6)**2;f*=k;q*=k}
+   const x=G.x+cs*f-sn*q,y=G.y+sn*f+cs*q,pa=()=>heroPath(p.c,x,y,p.r,ha+p.a);g.fillStyle='#000';g.beginPath();pa();g.fill();
+   if(p.core){g.save();g.clip();g.fillStyle=p.c?sheen(p.c,x,y,p.r):'#fff';const m=p.r*1.15,h=2*m*clamp(G.hp/S.hp,0,1);g.fillRect(x-m,y+m-h,2*m,h);g.restore()}else{g.fillStyle=sheen(p.c,x,y,p.r);g.beginPath();pa();g.fill()}
+   if(p.c)neon(pa,COLORS[p.c].c,many?1.1:1.5);else{g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();pa();g.stroke()}}}
  // full spectrum: five arcs light up one by one until the next whiteout
- if(G.prism)Object.keys(COLORS).forEach((c,i)=>{const a=G.orb*.35+i*TAU/5,on=G.white>0?G.white/WHITE.lasts*5>i:(1-G.wcd/WHITE.every)*5>i+1,pa=()=>g.arc(G.x,G.y,22,a+.14,a+TAU/5-.14);if(on)neon(pa,COLORS[c].c,2);else{g.strokeStyle='#555';g.lineWidth=1.5;g.beginPath();pa();g.stroke()}});
+ if(G.prism)Object.keys(COLORS).forEach((c,i)=>{const a=G.orb*.35+i*TAU/5,on=G.white>0?G.white/WHITE.lasts*5>i:(1-G.wcd/WHITE.every)*5>i+1,pa=()=>g.arc(G.x,G.y,54,a+.14,a+TAU/5-.14);if(on)neon(pa,COLORS[c].c,2);else{g.strokeStyle='#555';g.lineWidth=1.5;g.beginPath();pa();g.stroke()}});
  g.fillStyle=g.strokeStyle='#fff'};hero();
- if(steer()){const c=Math.cos(G.dir),n=Math.sin(G.dir);g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();poly({x:G.x+c*(hr+(G.prism?17:9)),y:G.y+n*(hr+(G.prism?17:9))},3,5,G.dir);if(G.dcd<=0)g.fill();else{g.stroke();g.beginPath();g.arc(G.x,G.y,hr+(G.prism?15:6),G.dir+.5,G.dir+.5+(TAU-1)*(1-G.dcd/DASH));g.stroke()}}
+ if(steer()){const c=Math.cos(G.dir),n=Math.sin(G.dir);g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();poly({x:G.x+c*(hr+(G.prism?28:9)),y:G.y+n*(hr+(G.prism?28:9))},3,5,G.dir);if(G.dcd<=0)g.fill();else{g.stroke();g.beginPath();g.arc(G.x,G.y,hr+6,G.dir+.5,G.dir+.5+(TAU-1)*(1-G.dcd/DASH));g.stroke()}}
  g.textAlign='center';g.textBaseline='alphabetic';g.lineWidth=3;g.strokeStyle='#000';for(const c of[0,1,2]){g.font=['600 11px','800 17px','800 26px'][c]+' "Azeret Mono",monospace';for(const n of G.N)if(Math.min(2,+n.c)==c){g.strokeText(n.s,n.x,n.y);g.fillText(n.s,n.x,n.y)}}
  g.restore();g.strokeStyle=g.fillStyle='#fff';
  // pointers to loot off screen
