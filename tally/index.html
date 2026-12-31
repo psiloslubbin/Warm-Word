@@ -137,7 +137,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=22;let updated=false; // keep VER equal to the number in sw.js
+const VER=23;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
 let AC=null,BUS=null,WET=null,HISS=null;const sndGap={},SCALE=[0,2,4,7,9],note=i=>146.83*2**((SCALE[((i%5)+5)%5]+12*Math.floor(i/5))/12);
@@ -156,8 +156,8 @@ const glass=(t,i,v,pan,len=.5)=>{const f=note(i);tone(t,f,len,v,{pan,wet:.9});to
 const bowl=(t,i,v,len=3)=>{const f=note(i);for(const[m,k,l]of[[1,1,1],[1.003,.6,1],[2.71,.3,.6],[5.1,.09,.3]])tone(t,f*m,len*l,v*k,{in:.03,wet:.9})};
 let walk=7,busy=0,run=0,runAt=0;
 const SOUNDS={ // [shortest gap in seconds, how it is played]
- shot:[.12,(t,p)=>brush(t,.03,.12,2200+R()*900,{q:1.6,wet:.12})],
- heavy:[.12,t=>{brush(t,.07,.09,900+R()*150,{q:1,wet:.25});tone(t,120,.1,.06,{to:70,wet:.2})}],
+ shot:[.16,(t,p)=>brush(t,.05,.016,620+R()*160,{type:'lowpass',q:.5,in:.014,wet:.2})],
+ heavy:[.16,t=>{brush(t,.09,.018,420+R()*80,{type:'lowpass',q:.5,in:.016,wet:.3});tone(t,110,.11,.022,{to:72,in:.012,wet:.2})}],
  kill:[.06,(t,p,k)=>{busy=busy*.93+1;walk=clamp(walk+(R()*5|0)-2,3,14);wood(t,walk-(k>20?5:k>12?2:0),.16/(1+busy/9),p)}],
  big:[.1,(t,p)=>{wood(t,2,.16,p);wood(t+.07,5,.12,p);tone(t,98,.5,.16,{to:55})}],
  xp:[.07,(t,p)=>{run=t-runAt<.7?Math.min(run+1,7):0;runAt=t;tone(t,note(5+run),.2,.015,{in:.014,pan:p,wet:.7})}],
