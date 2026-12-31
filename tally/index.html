@@ -130,12 +130,51 @@ const CLASSES={
 const TINT={line:'#ff5a3c',Beam:'#ff4f9a',Impact:'#ff8a1f',Precision:'#ffd84a',circle:'#5b7cff',Aura:'#3dffc0',Waves:'#38b6ff',Moons:'#bda6ff'};
 for(const c in CLASSES)CLASSES[c].nodes=Object.values(CLASSES[c].paths).flat();
 /* ---------- save ---------- */
-let save={runs:[],ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:0,hp:0,rate:0,luck:0}};
+let save={snd:true,runs:[],ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:0,hp:0,rate:0,luck:0}};
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=19;let updated=false; // keep VER equal to the number in sw.js
+const VER=20;let updated=false; // keep VER equal to the number in sw.js
+/* ---------- sound: soft and close, made here, no files ----------
+   Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
+let AC=null,BUS=null,WET=null,HISS=null;const sndGap={},SCALE=[0,2,4,7,9],note=i=>146.83*2**((SCALE[((i%5)+5)%5]+12*Math.floor(i/5))/12);
+function sndSetup(ctx){AC=ctx;const out=AC.createGain(),soft=AC.createBiquadFilter(),squash=AC.createDynamicsCompressor();out.gain.value=1.3;soft.type='lowpass';soft.frequency.value=7500;soft.Q.value=.3;squash.threshold.value=-20;squash.ratio.value=5;squash.attack.value=.004;squash.release.value=.22;
+ BUS=AC.createGain();BUS.connect(soft);soft.connect(squash);squash.connect(out);out.connect(AC.destination);
+ const sr=AC.sampleRate,room=AC.createBuffer(2,sr*1.9,sr),mk=(n,c)=>AC.createBuffer(c,n,sr);for(let c=0;c<2;c++){const d=room.getChannelData(c);let y=0;for(let i=0;i<d.length;i++){y+=.35*((R()*2-1)-y);d[i]=y*(1-i/d.length)**3.2}}
+ const verb=AC.createConvolver();verb.buffer=room;WET=AC.createGain();WET.gain.value=.5;WET.connect(verb);verb.connect(BUS);
+ HISS=mk(sr*2,1);const h=HISS.getChannelData(0);let p=0;for(let i=0;i<h.length;i++){p=.86*p+.14*(R()*2-1);h[i]=p*2.4}}
+function sndWake(){if(!save.snd)return;try{if(!AC){try{navigator.audioSession&&(navigator.audioSession.type='ambient')}catch(e){}const C=self.AudioContext||self.webkitAudioContext;if(!C)return;sndSetup(new C())}if(AC.state!='running')AC.resume().catch(()=>{})}catch(e){}}
+for(const e of['pointerdown','pointerup','touchend','click','keydown'])addEventListener(e,sndWake,{capture:true,passive:true});
+function outTo(node,pan,wet){let n=node;if(pan&&AC.createStereoPanner){n=AC.createStereoPanner();n.pan.value=clamp(pan,-.7,.7);node.connect(n)}n.connect(BUS);if(wet){const w=AC.createGain();w.gain.value=wet;n.connect(w);w.connect(WET)}}
+function tone(t,f,len,vol,o={}){const a=AC.createOscillator(),v=AC.createGain(),up=o.in||.004;a.type=o.type||'sine';a.frequency.setValueAtTime(f,t);if(o.to)a.frequency.exponentialRampToValueAtTime(o.to,t+(o.glide||len));v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+up);v.gain.exponentialRampToValueAtTime(.0001,t+up+len);a.connect(v);outTo(v,o.pan,o.wet??.5);a.start(t);a.stop(t+up+len+.03)}
+function brush(t,len,vol,f,o={}){const a=AC.createBufferSource(),q=AC.createBiquadFilter(),v=AC.createGain(),up=o.in||.005;a.buffer=HISS;a.loop=true;q.type=o.type||'bandpass';q.Q.value=o.q||.8;q.frequency.setValueAtTime(f,t);if(o.to)q.frequency.exponentialRampToValueAtTime(o.to,t+len);v.gain.setValueAtTime(.0001,t);v.gain.linearRampToValueAtTime(vol,t+up);v.gain.exponentialRampToValueAtTime(.0001,t+up+len);a.connect(q);q.connect(v);outTo(v,o.pan,o.wet??.3);a.start(t,R()*1.5);a.stop(t+up+len+.03)}
+const wood=(t,i,v,pan)=>{const f=note(i);tone(t,f,.26,v,{pan});tone(t,f*3.93,.05,v*.28,{pan,wet:.2});brush(t,.018,v*.5,1500,{pan,wet:.1})}; // marimba tap
+const glass=(t,i,v,pan,len=.5)=>{const f=note(i);tone(t,f,len,v,{pan,wet:.9});tone(t,f*2.76,len*.35,v*.18,{pan,wet:.9})};
+const bowl=(t,i,v,len=3)=>{const f=note(i);for(const[m,k,l]of[[1,1,1],[1.003,.6,1],[2.71,.3,.6],[5.1,.09,.3]])tone(t,f*m,len*l,v*k,{in:.03,wet:.9})};
+let walk=7,busy=0,run=0,runAt=0;
+const SOUNDS={ // [shortest gap in seconds, how it is played]
+ shot:[.12,(t,p)=>brush(t,.03,.12,2200+R()*900,{q:1.6,wet:.12})],
+ heavy:[.12,t=>{brush(t,.07,.09,900+R()*150,{q:1,wet:.25});tone(t,120,.1,.06,{to:70,wet:.2})}],
+ kill:[.06,(t,p,k)=>{busy=busy*.93+1;walk=clamp(walk+(R()*5|0)-2,3,14);wood(t,walk-(k>20?5:k>12?2:0),.16/(1+busy/9),p)}],
+ big:[.1,(t,p)=>{wood(t,2,.16,p);wood(t+.07,5,.12,p);tone(t,98,.5,.16,{to:55})}],
+ xp:[.05,(t,p)=>{run=t-runAt<.7?Math.min(run+1,9):0;runAt=t;glass(t,15+run,.03,p,.22)}],
+ dash:[.2,t=>brush(t,.34,.2,420,{to:1900,q:.7,in:.07,wet:.5})],
+ boom:[.09,(t,p)=>{tone(t,92,.42,.3,{to:42,glide:.3,pan:p,wet:.4});brush(t,.3,.2,520,{to:140,type:'lowpass',pan:p,wet:.6})}],
+ pulse:[.3,t=>{brush(t,.55,.09,300,{to:900,q:.6,in:.14,wet:.7});tone(t,note(0),.6,.05,{in:.1,wet:.7})}],
+ hurt:[.25,t=>{tone(t,74,.16,.34,{to:50,wet:.2});tone(t+.15,66,.2,.22,{to:44,wet:.2});tone(t,note(1),.13,.09,{to:note(-1),wet:.3});tone(t+.15,note(0),.14,.06,{to:note(-2),wet:.3})}],
+ block:[.2,t=>{glass(t,10,.08,0,.9);glass(t+.03,12,.05,0,.9)}],
+ level:[.1,t=>[5,7,9,12].forEach((n,i)=>glass(t+i*.085,n,.085,(i-1.5)*.2,.9))],
+ pick:[.05,t=>{brush(t,.16,.13,1700,{to:3200,q:.9,in:.03,wet:.3});wood(t+.09,10,.09)}],
+ tap:[.05,t=>{brush(t,.03,.07,1300,{q:1,wet:.15});tone(t,note(5),.09,.04,{wet:.2})}],
+ loot:[.1,t=>{glass(t,10,.07);glass(t+.1,14,.06)}],
+ special:[.2,t=>{bowl(t,3,.13,3.2);[8,10,12,15].forEach((n,i)=>glass(t+.12+i*.13,n,.05,(i-1.5)*.25,1.2))}],
+ shape:[.2,t=>{bowl(t,0,.14,4);bowl(t+.02,5,.08,3.4);[5,7,9,10,12].forEach((n,i)=>glass(t+.2+i*.11,n,.055,(i-2)*.25,1.5))}],
+ boss:[.5,t=>{bowl(t,-5,.16,4);tone(t,55,1.6,.12,{in:.25,wet:.5});brush(t,1.5,.05,240,{q:.7,in:.4,wet:.8})}],
+ phase:[.3,t=>{bowl(t,-3,.13,2.6);brush(t,.7,.1,1400,{to:260,in:.05,wet:.7})}],
+ white:[.5,t=>{for(const n of[5,7,9,12])tone(t,note(n),4.4,.035,{in:1,wet:1});brush(t,1.6,.09,500,{to:3400,q:.5,in:.5,wet:.9})}],
+ lose:[.5,t=>{[9,7,5,2,0].forEach((n,i)=>glass(t+i*.19,n,.08,0,1.3));bowl(t+.9,-5,.13,3.4)}]};
+function snd(name,x,k,at){if(at===undefined&&(!save.snd||demo||!AC||AC.state!='running'))return;const s=SOUNDS[name],t=at??AC.currentTime+.004;if(at===undefined&&t-(sndGap[name]??-9)<s[0])return;sndGap[name]=t;try{s[1](t,x===undefined?0:(x-G.x)/W*1.1,k)}catch(e){}}
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -191,7 +230,7 @@ function shoot(a){const T=G.tr,five=G.shots%5==0,m=five?1+(T.fifth||0):1;
  if(five&&T.cross)return line(G.x,G.y,a,{main:1,w:24,len:130,dmg:S.main*9,p:1e9,b:0,life:1.6,fk:false});
  if(T.laser){G.surge=m;return}
  line(G.x,G.y,a,{main:1,dmg:S.main*m,p:S.pierce+(T.reach?2:0),life:T.reach?1.5:.95})}
-function kill(e,small){G.kills++;if(e.col&&!e.rk){drop(e.x-20,e.y,4,e.col);ring(e.x,e.y,200,0,COLORS[e.col].c);shake=12}
+function kill(e,small){G.kills++;snd(e.r>20?'big':'kill',e.x,e.r);if(e.col&&!e.rk){drop(e.x-20,e.y,4,e.col);ring(e.x,e.y,200,0,COLORS[e.col].c);shake=12}
  if(G.col.green&&G.kills%5==0&&G.hp<S.hp){const h=2*G.col.green;G.hp=Math.min(S.hp,G.hp+h);G.N.push({x:G.x,y:G.y-20,s:'+'+h,c:false,t:.6})}
  if(G.sp.compound&&G.kills%25==0)calc();
  for(let i=0,n=e.r>20?18:4;i<n&&G.P.length<240;i++){const a=R()*TAU,v=40+R()*130;G.P.push({x:e.x,y:e.y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.4})}
@@ -205,8 +244,8 @@ function drop(x,y,q,col){G.L.push({x,y,q,col,t:0})}
 function ring(x,y,r,d,c){G.O.push({x,y,r:0,max:r,d,c,seen:new Set})}
 /* ---------- colored enemies fight with the power they drop ---------- */
 // something hurts you: contact, a line, a burst. Returns true if the run is over.
-function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
- G.hp-=dm;G.inv=.45;shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
+function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){snd('block');G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
+ G.hp-=dm;G.inv=.45;snd('hurt');shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
 // one attack per color. Red's charge lives with the movement code in step().
 function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;const big=e.rk||e.kind=='boss';
  if(e.col=='green'){const reach=big?200:160;e.link=d<reach+e.r;if(e.link&&(e.pt-=dt)<=0){e.pt=.5;if(G.inv<=0){ // drain: hurts while you are linked, and feeds it a little
@@ -222,13 +261,13 @@ const squareDist=w=>{const x=G.x-w.x,y=G.y-w.y,c=Math.cos(w.a),n=Math.sin(w.a);r
 const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:100};
 // rough damage per second your build can put on one target
 const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0))+(has('nade')?S.nd*S.nn/S.ne:0);
-function reckoning(){G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
-function nextPhase(e){e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
+function reckoning(){snd('boss');G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
+function nextPhase(e){snd('phase');e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
 function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
 // Zero: comes once, at level 100. No color. Three lives, one attack each: a spiral of zeros, a chain of charges, a blackout.
 const ZERO={level:100,ink:250};
-function zeroComes(){G.zDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);e.col=null;e.zero=1;e.r=46;e.sp=40;e.dm=S.hp*.4;e.hp=e.max=oneTarget()*12;e.pt=1.5;e.sa=0;e.xp=400;G.rk=e;G.E=[e];G.Q=[];ring(G.x,G.y,420,0);shake=16;toast('Everything times Zero')}
-function nextZero(e){e.zero++;e.hp=e.max;e.imm=1.4;e.pt=1.6;e.ch=1.8;e.chain=2;e.cd=null;G.Q=[];ring(e.x,e.y,320,0);shake=14}
+function zeroComes(){snd('boss');G.zDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);e.col=null;e.zero=1;e.r=46;e.sp=40;e.dm=S.hp*.4;e.hp=e.max=oneTarget()*12;e.pt=1.5;e.sa=0;e.xp=400;G.rk=e;G.E=[e];G.Q=[];ring(G.x,G.y,420,0);shake=16;toast('Everything times Zero')}
+function nextZero(e){snd('phase');e.zero++;e.hp=e.max;e.imm=1.4;e.pt=1.6;e.ch=1.8;e.chain=2;e.cd=null;G.Q=[];ring(e.x,e.y,320,0);shake=14}
 function zeroed(e){G.rk=null;G.zWon=1;G.Q=[];drop(e.x,e.y-40,3);G.L.at(-1).id='carry';drop(e.x-44,e.y+20,3);drop(e.x+44,e.y+20,3);ring(e.x,e.y,420,0);shake=18;toast('Zero is nothing. +'+ZERO.ink+' ink')}
 const nought=(e,a,v)=>G.Q.push({o:1,x:e.x+Math.cos(a)*e.r,y:e.y+Math.sin(a)*e.r,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:3.4,dm:S.hp*.18});
 function zeroAct(e,dt,ux,uy){if(e.imm>0){e.imm-=dt;return}if(e.stun>0||(e.pt-=dt)>0)return;
@@ -237,7 +276,7 @@ function zeroAct(e,dt,ux,uy){if(e.imm>0){e.imm-=dt;return}if(e.stun>0||(e.pt-=dt
 function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
  const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13+(G.rkWon?RECK.ink:0)+(G.zWon?ZERO.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;const rank=logRun();store();
- mode='dead';stick=null;$('hud').hidden=true;
+ mode='dead';stick=null;snd('lose');$('hud').hidden=true;
  show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Your runs',rank?nth(rank)+' longest':'Not in your top 10'],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),...(G.rkDone?[['The Reckoning',G.rkWon?'Beaten':'Not beaten']]:[]),...(G.zDone?[['Zero',G.zWon?'Beaten':'Not beaten']]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button><button class="go" id="boardB">Leaderboard</button>`);$('boardB').onclick=tap(board);
  $('again').onclick=tap(start);$('shopB').onclick=tap(menu)}
 // your ten longest runs, on this device
@@ -251,20 +290,20 @@ const rows=a=>a.map(r=>`<div class="line"><span>${r[0]}</span><b>${r[1]}</b></di
 let gid=0;const icon=(c,on,z)=>{const k=COLORS[c],i='g'+gid++;return`<svg width="${z}" height="${z}" viewBox="-24 -24 48 48" aria-hidden="true" ${on?`style="filter:drop-shadow(0 0 ${z/14}px ${k.c})"`:''}><linearGradient id="${i}" x1="0" y1="0" x2="1" y2="1"><stop offset=".1" stop-color="${k.c}"/><stop offset="1" stop-color="${k.c2}"/></linearGradient><path d="${'M'+heroPts(c,0,0,17,-Math.PI/2).map(p=>p[0].toFixed(1)+' '+p[1].toFixed(1)).join('L')}Z" fill="${on?`url(#${i})`:'none'}" stroke="${on?k.c:'#fff'}" stroke-width="1.6" stroke-linejoin="round"/></svg>`};
 // the combined body as a picture, nose up
 const body=(col,z,ringed)=>`<svg width="${z}" height="${z}" viewBox="-62 -62 124 124" aria-hidden="true">${parts(col).map(p=>{const x=p.s,y=-p.f,k=COLORS[p.c];return p.c?`<path d="M${heroPts(p.c,x,y,p.r,p.a-Math.PI/2).map(q=>q[0].toFixed(1)+' '+q[1].toFixed(1)).join('L')}Z" fill="${k.c}" stroke="#000" stroke-width="1" style="filter:drop-shadow(0 0 4px ${k.c})"/>`:`<circle r="${p.r}" fill="#fff"/>`}).join('')}${ringed?Object.keys(COLORS).map((c,i)=>{const p=a=>(Math.cos(a)*54).toFixed(1)+' '+(Math.sin(a)*54).toFixed(1),a=i*TAU/5;return`<path d="M${p(a+.14)}A54 54 0 0 1 ${p(a+TAU/5-.14)}" fill="none" stroke="${COLORS[c].c}" stroke-width="3" stroke-linecap="round"/>`}).join(''):''}</svg>`;
-function spectrum(){G.prism=1;G.wcd=0;save.spectrum=1;store();mode='loot';stick=null;show(`<div class="big">${body(G.col,190,1)}<h2 style="margin-top:14px">Full Spectrum</h2><p style="margin:0">All five shapes are one. Every ${WHITE.every} seconds the whole world turns white. For ${WHITE.lasts} seconds nothing can hurt you, and everything you touch is erased.</p></div><button class="go solid" id="ok">Unite them</button>`);$('ok').onclick=tap(resume)}
-function become(c){const again=G.col[c];G.col[c]=(again||0)+1;G.form=c;const many=Object.keys(G.col).length>1;if(many&&!again)G.join={c,all:Object.keys(G.col).length==2,t:.6};calc();save.found[c]=1;store();
+function spectrum(){snd('shape');G.prism=1;G.wcd=0;save.spectrum=1;store();mode='loot';stick=null;show(`<div class="big">${body(G.col,190,1)}<h2 style="margin-top:14px">Full Spectrum</h2><p style="margin:0">All five shapes are one. Every ${WHITE.every} seconds the whole world turns white. For ${WHITE.lasts} seconds nothing can hurt you, and everything you touch is erased.</p></div><button class="go solid" id="ok">Unite them</button>`);$('ok').onclick=tap(resume)}
+function become(c){snd('shape');const again=G.col[c];G.col[c]=(again||0)+1;G.form=c;const many=Object.keys(G.col).length>1;if(many&&!again)G.join={c,all:Object.keys(G.col).length==2,t:.6};calc();save.found[c]=1;store();
  mode='loot';stick=null;const k=COLORS[c];show(`<div class="big" style="border-color:${k.c};outline-color:${k.c};box-shadow:0 0 34px ${k.c}55">${many&&!again?body(G.col,170):icon(c,1,120)}<h2 style="margin-top:14px">${k.n}</h2><p style="margin:0">${again?'You already carry this one, so its power grows.':k.d()}</p></div><button class="go solid" id="ok">${again?'Take it':many?'Combine':'Become it'}</button>`);$('ok').onclick=tap(!G.prism&&Object.keys(COLORS).every(c=>G.col[c])?spectrum:resume)}
 // a third entry in SPECIAL is how likely it is next to the others (1 if missing)
 function weighted(a){const w=k=>SPECIAL[k][2]??1;let n=R()*a.reduce((t,k)=>t+w(k),0);for(const k of a)if((n-=w(k))<0)return k;return a[0]}
 function loot(l){if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]&&(k==l.id||SPECIAL[k][2]!==0));
- if(l.q==3&&left.length){const k=l.id&&left.includes(l.id)?l.id:weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;
+ if(l.q==3&&left.length){const k=l.id&&left.includes(l.id)?l.id:weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;snd('special');
   mode='loot';stick=null;show(`<div class="big">${tagSvg(3,72)}<h2 style="margin-top:16px">${s[0]}</h2><p style="margin:0">${s[1]}</p></div><button class="go solid" id="ok">Take it</button>`);$('ok').onclick=tap(resume);return}
- const q=Math.min(l.q,2),t=pick(ITEMS),v=t[2]*TM[q]*(.8+R()*.4)*(l.q==3?2:1);G.it[t[1]]=(G.it[t[1]]||0)+v;calc();if(t[1]=='hp')G.hp+=v;
+ snd('loot');const q=Math.min(l.q,2),t=pick(ITEMS),v=t[2]*TM[q]*(.8+R()*.4)*(l.q==3?2:1);G.it[t[1]]=(G.it[t[1]]||0)+v;calc();if(t[1]=='hp')G.hp+=v;
  toast(`${TIERS[q]} ${t[0]}: +${t[1]=='hp'?Math.round(v):t[1]=='regen'?v.toFixed(1):Math.round(v*100)+'%'} ${t[3]}`,0,q)}
 function toast(s,c,q){if(demo)return;const e=$('toast');e.innerHTML=(q>=0?tagSvg(q,26):'')+`<span>${s}</span>`;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2200)}
 
 /* ---------- screens ---------- */
-let shown=0;const tap=f=>()=>{if(performance.now()-shown>400)f()};
+let shown=0;const tap=f=>()=>{if(performance.now()-shown>400){f();snd(mode=='play'||mode=='pick'?'pick':'tap')}};
 function show(h){$('panel').innerHTML=h;$('ui').hidden=false;$('ui').scrollTop=0;shown=performance.now()}
 function resume(){$('ui').hidden=true;mode='play';G.inv=Math.max(G.inv,.7);last=0;if(G.queue)levelUp()}
 function options(){const all=Object.keys(SKILLS),own=w=>all.filter(k=>has(k)&&!!SKILLS[k].w==w).length,wf=own(true)>=SLOTS.weapon,bf=own(false)>=SLOTS.bonus;
@@ -287,24 +326,25 @@ function tree(point){mode=point?'pick':'pause';stick=null;const c=CLASSES[G.cls]
   show(`<div class="line" style="border:0;padding:0 0 12px"><h2 style="margin:0;font-size:28px;white-space:nowrap;flex:none">${c.n}</h2><b>${point?POINTS-spent()+'/'+POINTS+' left':spent()+'/'+POINTS+' spent'}</b></div><div class="tree" style="--c:${TINT[G.cls]}">${Object.keys(c.paths).map((name,x)=>`<div class="path" style="--c:${TINT[name]}"><div class="pn">${name}</div>${P[x].map((n,i)=>`${i?`<i class="${opens(P[x],i)?'on':''}"></i>`:''}<button data-n="${n[0]}" aria-label="${n[1]}, ${lv(n[0])} of ${n[2]}" class="${lv(n[0])>=n[2]?'full':opens(P[x],i)?'':'shut'}${n[0]==sel?' sel':''}${i==4?' cap':''}"><svg viewBox="0 0 44 44"><path d="${n[4]}"/></svg><em>${lv(n[0])}/${n[2]}</em></button>`).join('')}</div>`).join('')}</div><div class="info"><b>${n[1]}</b> ${n[3]}.</div><button class="go solid" id="ok" ${point&&!ok?'disabled':''}>${!point?'Back':ok?'Learn '+n[1]:full?'Fully learned':'Fill the one above first'}</button>`);
   document.querySelectorAll('.path button').forEach(b=>b.onclick=()=>{sel=b.dataset.n;const y=$('ui').scrollTop,t=shown;paint();shown=t;$('ui').scrollTop=y});
   $('ok').onclick=tap(()=>{if(!point){mode='play';return pause()}G.tr[sel]=lv(sel)+1;G.lastNode=sel;calc();resume()})};paint()}
-function levelUp(){G.queue--;const o=options();if(demo)return take(pick(o));
+function levelUp(){G.queue--;snd('level');const o=options();if(demo)return take(pick(o));
  if(!G.cls&&G.lvl-G.queue>=CLASS_AT)return chooseClass();
  if(G.cls&&spent()<POINTS)return tree(true);
  mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+slots()+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):s.w?'New weapon':'New bonus'}</span></b>${typeof s.d=='function'?s.d(l):s.d}</span></button>`}).join(''));
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
  const sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
- show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(has('nade')?[['Damage per grenade',fmt(S.nd)]]:[]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}${slots()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
- const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
+ show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(has('nade')?[['Damage per grenade',fmt(S.nd)]]:[]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}${slots()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="sb"></button><button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
+ const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();soundButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
  $('res').onclick=tap(resume);if(G.cls)$('tr').onclick=tap(()=>tree(false));$('quit').onclick=tap(()=>{G.used=1;die()})}
+function soundButton(){const b=$('sb'),t=()=>b.textContent='Sound: '+(save.snd?'on':'off');t();b.onclick=()=>{save.snd=!save.snd;store();t();if(save.snd){sndWake();setTimeout(()=>{const d=demo;demo=false;snd('level');demo=d},80)}else AC?.suspend()}}
 function flipButton(then){const b=$('flip');if(!b)return;const t=()=>b.textContent='Steering: '+(save.flip?'reversed':'normal');t();b.onclick=()=>{save.flip=!save.flip;holds.clear();store();t();then?.()}}
 function menu(){if(updated)return location.reload();mode='menu';$('hud').hidden=true;if(!demo)reset(true);
  const shop=()=>Object.keys(META).map(k=>`<button data-u="${k}" ${save.ink<cost(k)?'disabled':''}><b>${META[k][0]} ${save.up[k]||''}</b>${META[k][1]}<br>${cost(k)} ink</button>`).join('');
- show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><p style="margin:14px 0 10px">Ink: <b id="ink">${save.ink}</b>. Upgrades here are permanent.</p><div class="shop" id="shop">${shop()}</div><p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
+ show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><button class="go" id="sb"></button><p style="margin:14px 0 10px">Ink: <b id="ink">${save.ink}</b>. Upgrades here are permanent.</p><div class="shop" id="shop">${shop()}</div><p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
  const sh=()=>{const all=foundAll();$('sf').textContent=all?(save.first?'You start each run as '+COLORS[save.first].n+'.':'All 5 found. Tap one to start each run as it.'):`Shapes found: ${Object.keys(save.found).length} of 5`;$('shapes').innerHTML=Object.keys(COLORS).map(c=>all?`<button data-c="${c}" aria-label="Start as ${COLORS[c].n}" aria-pressed="${save.first==c}" style="padding:6px;background:#000;border-color:${save.first==c?'#fff':'transparent'}">${icon(c,1,40)}</button>`:icon(c,save.found[c],40)).join('')};sh();
  $('shapes').onclick=e=>{const b=e.target.closest('button');if(b){save.first=save.first==b.dataset.c?'':b.dataset.c;store();sh()}};
  $('boardB').onclick=tap(board);
- const how=()=>$('how').textContent=!steer()?'Drag anywhere to move. Your circle shoots on its own.':`You never stop moving. Hold the left side to curve ${save.flip?'right':'left'}, the right side to curve ${save.flip?'left':'right'}, both to dash. Shooting is automatic.`;how();flipButton(how);
+ const how=()=>$('how').textContent=!steer()?'Drag anywhere to move. Your circle shoots on its own.':`You never stop moving. Hold the left side to curve ${save.flip?'right':'left'}, the right side to curve ${save.flip?'left':'right'}, both to dash. Shooting is automatic.`;how();flipButton(how);soundButton();
  $('go').onclick=tap(start);
  $('shop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.u;save.ink-=cost(k);save.up[k]++;store();$('ink').textContent=save.ink;$('shop').innerHTML=shop()}}
 function start(){holds.clear();reset(false);$('ui').hidden=true;$('hud').hidden=false;mode='play';last=0}
@@ -319,7 +359,7 @@ document.addEventListener('touchmove',e=>{if(e.target===cv)e.preventDefault()},{
 addEventListener('contextmenu',e=>e.preventDefault());
 addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=1;if(mode=='pick'&&'123'.includes(e.key))document.querySelectorAll('.card')[e.key-1]?.click();if(mode=='pick'&&e.key=='Enter')$('ok')?.click();if(e.key=='Escape'&&!e.repeat){if(mode=='play')pause();else if(mode=='pause')resume()}});
 addEventListener('keyup',e=>delete keys[e.key.toLowerCase()]);
-addEventListener('blur',()=>{keys={};holds.clear();pause()});document.addEventListener('visibilitychange',()=>document.hidden&&pause());
+addEventListener('blur',()=>{keys={};holds.clear();pause()});document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();AC?.suspend()}else if(AC&&save.snd)AC.resume().catch(()=>{})});
 $('pauseB').onclick=pause;
 function bot(){let x=0,y=0;for(const e of G.E){const dx=G.x-e.x,dy=G.y-e.y,d=Math.hypot(dx,dy)-e.r+.1;if(d<120){const w=(120-d)/Math.max(d,6);x+=dx/(d+e.r)*w;y+=dy/(d+e.r)*w}}
  let m=1e9,f;for(const o of[...G.L,...G.X]){const d=(o.x-G.x)**2+(o.y-G.y)**2;if(d<m){m=d;f=o}}if(f){const d=Math.sqrt(m)||1;x+=(f.x-G.x)/d*1.6;y+=(f.y-G.y)/d*1.6}
@@ -333,7 +373,7 @@ function sides(){if(demo||autoplay){const[x,y]=bot();if(!x&&!y)return[0,0];const
  const f=save.flip?-1:1,h=[...holds.values()];return[h.includes(-f)||keys.a||keys.arrowleft||keys[' '],h.includes(f)||keys.d||keys.arrowright||keys[' ']]}
 function move(dt){G.x+=G.kx*dt;G.y+=G.ky*dt;G.kx*=.9;G.ky*=.9;G.dcd-=dt;G.dash-=dt;
  if(!steer()){const[x,y]=dir();if(Math.hypot(x,y)>.2){const q=Math.atan2(y,x)-G.dir;G.dir+=clamp(Math.atan2(Math.sin(q),Math.cos(q)),-7*dt,7*dt)}G.x+=x*S.spd*dt;G.y+=y*S.spd*dt;return}
- const[l,r]=sides(),both=!!(l&&r);if(both&&!G.both&&G.dcd<=0){G.dash=.26;G.ds=new Set;G.dcd=DASH;G.inv=Math.max(G.inv,.42)}G.both=both;if(l||r)G.used2+=dt;
+ const[l,r]=sides(),both=!!(l&&r);if(both&&!G.both&&G.dcd<=0){G.dash=.26;snd('dash');G.ds=new Set;G.dcd=DASH;G.inv=Math.max(G.inv,.42)}G.both=both;if(l||r)G.used2+=dt;
  const want=both||G.dash>0?0:(r?1:0)-(l?1:0);G.turn+=(want-G.turn)*Math.min(1,dt*16);G.dir+=G.turn*3.9*Math.sqrt(S.spd/112)*dt;
  const v=G.dash>0?520:S.spd*(G.white>0?1.3:1),c=Math.cos(G.dir),n=Math.sin(G.dir);G.x+=c*v*dt;G.y+=n*v*dt;
  if(G.dash>0)for(const o of[-8,0,8])G.P.push({x:G.x-n*o,y:G.y+c*o,vx:c*160,vy:n*160,t:.22,c:!!G.col.red&&!G.prism})}
@@ -342,9 +382,9 @@ function move(dt){G.x+=G.kx*dt;G.y+=G.ky*dt;G.kx*=.9;G.ky*=.9;G.dcd-=dt;G.dash-=
 // Grenade: aims where the most enemies stand close together, and is in the air for a moment
 function thick(){const c=G.E.filter(e=>Math.hypot(e.x-G.x,e.y-G.y)<270);let b=null,m=-1;for(let i=0;i<9&&c.length;i++){const e=pick(c);let n=e.kind=='boss'?6:e.kind=='hex'?3:0;for(const o of c)if(Math.abs(o.x-e.x)<S.nr&&Math.abs(o.y-e.y)<S.nr)n++;if(n>m){m=n;b=e}}return b}
 function lob(x,y,tx,ty,d,hop){if(G.G.length<40)G.G.push({x,y,tx,ty,d,hop,t:0,T:.35+Math.hypot(tx-x,ty-y)/620})}
-const CELL=44,blast=(x,y)=>ring(x,y,55*(1+.2*(G.tr.crater||0)),S.main*.4*(1+.3*(G.tr.crater||0)));
+const CELL=44,blast=(x,y)=>(snd('boom',x),ring(x,y,55*(1+.2*(G.tr.crater||0)),S.main*.4*(1+.3*(G.tr.crater||0))));
 function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
- if(G.prism){if(G.white>0){G.white-=dt;G.inv=Math.max(G.inv,.5);if(G.white<=0)G.wcd=WHITE.every}else if((G.wcd-=dt)<=0){G.white=WHITE.lasts;shake=10}}
+ if(G.prism){if(G.white>0){G.white-=dt;G.inv=Math.max(G.inv,.5);if(G.white<=0)G.wcd=WHITE.every}else if((G.wcd-=dt)<=0){G.white=WHITE.lasts;snd('white');shake=10}}
  G.wr=clamp(G.wr+(G.white>0?1:-1)*dt*full*3,0,full);
  move(dt);if(S.regen)G.hp=Math.min(S.hp,G.hp+S.regen*dt);
  // spawns
@@ -353,7 +393,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  if(over()&&!G.hard){G.hard=1;G.boss=Math.min(G.boss,20);shake=12;toast('Level 80. The swarm is angry')}
  G.spawn+=dt*(1.3+G.t/34)*(G.rk?.5:1)*HARD.spawn(over());while(G.spawn>1){G.spawn--;if(G.E.length<260){const r=R(),t=G.t;enemy(t>75&&r<.2?'sq':t>35&&r<.45?'dia':'tri',...edge())}}
  if(!G.rk&&(G.elite-=dt)<0){G.elite=Math.max(12,24-G.t/40);enemy('hex',...edge())}
- if(!G.rk&&(G.boss-=dt)<0){G.boss=HARD.boss(over());enemy('boss',...edge());G.bossN++;toast('Something big is coming')}
+ if(!G.rk&&(G.boss-=dt)<0){G.boss=HARD.boss(over());enemy('boss',...edge());G.bossN++;snd('boss');toast('Something big is coming')}
  // grid
  const grid=new Map,far=Math.hypot(W,H)/2+160;
  for(const e of G.E){if(Math.abs(e.x-G.x)>far||Math.abs(e.y-G.y)>far)[e.x,e.y]=edge();const k=Math.floor(e.x/CELL)*9973+Math.floor(e.y/CELL),c=grid.get(k);c?c.push(e):grid.set(k,[e])}
@@ -377,7 +417,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
    if(v.t<=0){ring(v.x,v.y,95,S.dmg*3*G.col.violet,COLORS.violet.c);G.V=null}}}
  // volleys
  G.fire-=dt;const aim=near(G.x,G.y,Math.max(W,H)*.55);
- if(aim){G.face=Math.atan2(aim.y-G.y,aim.x-G.x);let c=0;while(G.fire<=0&&c++<4){G.fire+=1/S.rate;G.vol++;if(G.cls=='line'){G.shots++;shoot(G.face);if(G.sp.mirror)shoot(G.face+Math.PI)}else for(let i=0;i<S.n;i++){const a=G.face+(i-(S.n-1)/2)*.13;line(G.x,G.y,a);if(G.sp.mirror)line(G.x,G.y,a+Math.PI)}
+ if(aim){G.face=Math.atan2(aim.y-G.y,aim.x-G.x);let c=0;while(G.fire<=0&&c++<4){G.fire+=1/S.rate;G.vol++;snd(G.cls=='line'?'heavy':'shot');if(G.cls=='line'){G.shots++;shoot(G.face);if(G.sp.mirror)shoot(G.face+Math.PI)}else for(let i=0;i<S.n;i++){const a=G.face+(i-(S.n-1)/2)*.13;line(G.x,G.y,a);if(G.sp.mirror)line(G.x,G.y,a+Math.PI)}
   if(G.col.yellow)for(let i=0;i<5;i++)line(G.x,G.y,G.dir+i*TAU/5,{dmg:S.dmg*.5*G.col.yellow});
   if(G.sp.compass&&G.vol%5==0)for(let i=0;i<16;i++)line(G.x,G.y,i*TAU/16)}}if(G.fire<0)G.fire=0;
  // laser
@@ -398,14 +438,14 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  // orbit, pulse, rings
  G.orb+=dt*2.7*S.os;if(G.tr.saturn){for(const e of [...G.E])if(e.oh<=0&&Math.abs(Math.hypot(e.x-G.x,e.y-G.y)-64)<e.r+S.or){e.oh=.3/S.os;hurt(e,S.od*(1+.35*S.orbit))}}
  else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit,x=G.x+Math.cos(a)*64,y=G.y+Math.sin(a)*64;around(x,y,e=>{if(e.oh<=0&&(e.x-x)**2+(e.y-y)**2<(e.r+S.or+2)**2){e.oh=.35/S.os;hurt(e,S.od)}})}
- if(S.pulse&&(G.pulse-=dt)<0){G.pulse=S.pe;ring(G.x,G.y,S.pr,S.pd)}
+ if(S.pulse&&(G.pulse-=dt)<0){G.pulse=S.pe;snd('pulse');ring(G.x,G.y,S.pr,S.pd)}
  if(has('nade')&&(G.nadeT-=dt)<0){const t=thick();if(t){G.nadeT=S.ne;for(let i=0;i<S.nn;i++){const q=i?thick():t,o=i?24:0;lob(G.x,G.y,q.x+(R()-.5)*o,q.y+(R()-.5)*o,S.nd,S.bounce)}}}
- for(const n of G.G){n.t+=dt/n.T;if(n.t>=1){ring(n.tx,n.ty,S.nr,n.d);for(let i=0;i<12&&G.P.length<240;i++){const a=R()*TAU,v=90+R()*150;G.P.push({x:n.tx,y:n.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.35})}
+ for(const n of G.G){n.t+=dt/n.T;if(n.t>=1){snd('boom',n.tx);ring(n.tx,n.ty,S.nr,n.d);for(let i=0;i<12&&G.P.length<240;i++){const a=R()*TAU,v=90+R()*150;G.P.push({x:n.tx,y:n.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.35})}
   if(n.hop>0){const far=G.E.filter(e=>{const d=Math.hypot(e.x-n.tx,e.y-n.ty);return e.hp>0&&d>S.nr*.7&&d<230});if(far.length){const e=pick(far);lob(n.tx,n.ty,e.x,e.y,n.d*.7,n.hop-1)}}}}G.G=G.G.filter(n=>n.t<1);
  for(const o of G.O){o.r+=420*dt;if(o.d)for(const e of G.E){const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;if(d<Math.min(o.r,o.max)+e.r&&!o.seen.has(e)){o.seen.add(e);e.kx+=dx/d*2600/e.r;e.ky+=dy/d*2600/e.r;if(o.src=='wave'&&G.tr.stun)e.stun=e.kind=='boss'?.3:1;hurt(e,o.d,0,o.src)}}}
  // pickups
  if(G.sp.gravity&&(G.grav-=dt)<0){G.grav=10;G.X.forEach(x=>x.f=Math.max(x.f,1))}
- for(const x of G.X){const dx=G.x-x.x,dy=G.y-x.y,d=Math.hypot(dx,dy)||1;if(d<S.mag)x.f=Math.max(x.f,1);if(x.f){x.f+=dt*900;const v=Math.min(d,(120+x.f)*dt);x.x+=dx/d*v;x.y+=dy/d*v;if(d<14){x.dead=1;G.xp+=x.v*S.xp}}}
+ for(const x of G.X){const dx=G.x-x.x,dy=G.y-x.y,d=Math.hypot(dx,dy)||1;if(d<S.mag)x.f=Math.max(x.f,1);if(x.f){x.f+=dt*900;const v=Math.min(d,(120+x.f)*dt);x.x+=dx/d*v;x.y+=dy/d*v;if(d<14){x.dead=1;G.xp+=x.v*S.xp;snd('xp',x.x)}}}
  let got;for(const l of G.L){l.t+=dt;if(!got&&l.t>.3&&Math.hypot(l.x-G.x,l.y-G.y)<26){l.dead=1;got=l}}
  G.E=G.E.filter(e=>e.hp>0);G.B=G.B.filter(b=>b.life>0);G.X=G.X.filter(x=>!x.dead);G.L=G.L.filter(x=>!x.dead);G.O=G.O.filter(o=>o.r<o.max);
  for(const p of G.P){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}G.P=G.P.filter(p=>p.t>0);for(const n of G.N){n.y-=26*dt;n.t-=dt}G.N=G.N.filter(n=>n.t>0);
