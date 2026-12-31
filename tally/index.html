@@ -53,6 +53,8 @@ p{margin:0 0 16px}
 .board .n,.board .t{font-weight:800;font-size:17px}.board .w{text-align:right}.board i{display:block;width:max-content;margin:0 0 3px auto;font-style:normal;border:1.5px solid var(--c);padding:0 5px}.board .new{background:#fff;color:#000}
 .slots{display:flex;gap:22px;margin:0 0 16px;font-size:13px}.slots>div>div{display:flex;gap:7px;margin-top:5px}.slots i{position:relative;width:40px;height:40px;border:1.5px solid #fff;padding:4px;display:block}.slots i.no{border:1.5px dashed #777}
 .slots svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.5}.slots em{position:absolute;right:-5px;bottom:-6px;background:#000;font-style:normal;font-weight:600;font-size:13px;line-height:1;padding:1px 2px}
+.high #panel{margin:26px auto auto}.high .card{animation:ready .65s both}@keyframes ready{0%,60%{opacity:.4}100%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.high .card{animation:none}}
 .build{font-size:14px;margin:0 0 18px}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -135,7 +137,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=20;let updated=false; // keep VER equal to the number in sw.js
+const VER=21;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
 let AC=null,BUS=null,WET=null,HISS=null;const sndGap={},SCALE=[0,2,4,7,9],note=i=>146.83*2**((SCALE[((i%5)+5)%5]+12*Math.floor(i/5))/12);
@@ -303,8 +305,8 @@ function loot(l){if(l.col)return become(l.col);let left=Object.keys(SPECIAL).fil
 function toast(s,c,q){if(demo)return;const e=$('toast');e.innerHTML=(q>=0?tagSvg(q,26):'')+`<span>${s}</span>`;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2200)}
 
 /* ---------- screens ---------- */
-let shown=0;const tap=f=>()=>{if(performance.now()-shown>400){f();snd(mode=='play'||mode=='pick'?'pick':'tap')}};
-function show(h){$('panel').innerHTML=h;$('ui').hidden=false;$('ui').scrollTop=0;shown=performance.now()}
+let shown=0;const tap=f=>()=>{if(performance.now()-shown>(mode=='pick'?650:400)){f();snd(mode=='play'||mode=='pick'?'pick':'tap')}};
+function show(h){$('ui').className=mode=='pick'?'high':'';$('panel').innerHTML=h;$('ui').hidden=false;$('ui').scrollTop=0;shown=performance.now()}
 function resume(){$('ui').hidden=true;mode='play';G.inv=Math.max(G.inv,.7);last=0;if(G.queue)levelUp()}
 function options(){const all=Object.keys(SKILLS),own=w=>all.filter(k=>has(k)&&!!SKILLS[k].w==w).length,wf=own(true)>=SLOTS.weapon,bf=own(false)>=SLOTS.bonus;
  const a=all.filter(k=>(G.sk[k]||0)<SKILLS[k].max&&(has(k)||!(SKILLS[k].w?wf:bf))),o=[];
