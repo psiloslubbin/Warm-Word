@@ -70,17 +70,20 @@ const clock=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
 
 /* ---------- content: tune the game here ---------- */
 // A run has room for 2 weapons and 3 bonuses. Bonuses work on every weapon you carry. w:1 marks a weapon.
+// what each Zap level brings, first to last; after these it just hits harder
+const ZAP=['Zaps the nearest enemy inside a ring around you','Chains to 1 more enemy','Chains to 1 more enemy','Your ring reaches 25% further','Fires a second bolt','Chains to 2 more enemies','Zapped enemies freeze for a moment'];
 const SLOTS={weapon:2,bonus:3};
 const has=k=>G.sk[k]>0,also=(d,o)=>d+Object.keys(o).filter(has).map(k=>'. '+o[k]).join('');
 const SKILLS={
  lines:{w:1,n:'Lines',max:99,d:'Your lines hit 20% harder',i:'M8 40L20 28M18 26L30 14M28 16L40 4'},
  nade:{w:1,n:'Grenade',max:99,d:l=>l?'Blasts hit 20% harder and reach a little wider':'Lobs a grenade into the thick of the swarm. It explodes',i:'M12 28a10 10 0 1 0 20 0a10 10 0 1 0-20 0M22 18V12M18 12H27M27 12C33 10 36 13 36 18'},
- split:{n:'Split',max:5,d:()=>also('+1 line per volley',{nade:'Every 2nd level adds a grenade',orbit:'Every 2nd level adds a dot'}),i:'M22 40V24M22 24L8 6M22 24V4M22 24L36 6'},
- pierce:{n:'Pierce',max:4,d:()=>also('Lines pass through +1 enemy',{nade:'Grenade blasts are 10% wider',pulse:'Pulses are 10% wider'}),i:'M22 42V2M12 22a10 10 0 1 0 20 0a10 10 0 1 0-20 0'},
+ zap:{w:1,n:'Zap',max:99,d:l=>ZAP[l]||'Zaps hit 20% harder',i:'M26 2L10 24H21L17 42L34 18H23Z'},
+ split:{n:'Split',max:5,d:()=>also('+1 line per volley',{nade:'Every 2nd level adds a grenade',orbit:'Every 2nd level adds a dot',zap:'Every 2nd level adds a bolt'}),i:'M22 40V24M22 24L8 6M22 24V4M22 24L36 6'},
+ pierce:{n:'Pierce',max:4,d:()=>also('Lines pass through +1 enemy',{nade:'Grenade blasts are 10% wider',pulse:'Pulses are 10% wider',zap:'Zap reaches 10% further'}),i:'M22 42V2M12 22a10 10 0 1 0 20 0a10 10 0 1 0-20 0'},
  rapid:{n:'Rapid',max:6,d:'All your weapons fire 18% faster',i:'M10 40V28M10 20V8M22 34V22M22 14V2M34 40V28M34 20V8'},
  sharpen:{n:'Sharpen',max:99,d:n=>`+${4+2*n} base damage. Each one adds more than the last`,i:'M15 42V16L22 3L29 16V42M15 16H29M22 3V10'},
  power:{n:'Power',max:99,d:'+20% damage',i:'M18 42V2M22 42V2M26 42V2'},
- bounce:{n:'Ricochet',max:4,d:()=>also('Lines jump to +1 more enemy',{nade:'Grenades hop and explode once more'}),i:'M4 38L16 8L28 36L40 6'},
+ bounce:{n:'Ricochet',max:4,d:()=>also('Lines jump to +1 more enemy',{nade:'Grenades hop and explode once more',zap:'Zaps chain once more'}),i:'M4 38L16 8L28 36L40 6'},
  burst:{n:'Burst',max:5,d:'+15% chance a kill bursts into lines',i:'M22 16V2M22 28V42M16 22H2M28 22H42M17 17L8 8M27 27L36 36M27 17L36 8M17 27L8 36'},
  orbit:{w:1,n:'Orbit',max:99,d:l=>l<6?'+1 dot circling you':'Dots hit 20% harder',i:'M6 22a16 16 0 1 0 32 0a16 16 0 1 0-32 0M19 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M19 22h6'},
  pulse:{w:1,n:'Pulse',max:99,d:l=>l?'A stronger pulse'+(l<5?' that reaches further':''):'A ring pushes and hurts what is near',i:'M19 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11 22a11 11 0 1 0 22 0a11 11 0 1 0-22 0M3 22a19 19 0 1 0 38 0a19 19 0 1 0-38 0'},
@@ -137,7 +140,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=24;let updated=false; // keep VER equal to the number in sw.js
+const VER=25;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
 let AC=null,BUS=null,WET=null,HISS=null;const sndGap={},SCALE=[0,2,4,7,9],note=i=>146.83*2**((SCALE[((i%5)+5)%5]+12*Math.floor(i/5))/12);
@@ -163,6 +166,7 @@ const SOUNDS={ // [shortest gap in seconds, how it is played]
  xp:[.07,(t,p)=>{run=t-runAt<.7?Math.min(run+1,7):0;runAt=t;tone(t,note(5+run),.2,.015,{in:.014,pan:p,wet:.7})}],
  dash:[.2,t=>brush(t,.34,.2,420,{to:1900,q:.7,in:.07,wet:.5})],
  boom:[.09,(t,p)=>{tone(t,92,.42,.3,{to:42,glide:.3,pan:p,wet:.4});brush(t,.3,.2,520,{to:140,type:'lowpass',pan:p,wet:.6})}],
+ zap:[.18,t=>{brush(t,.09,.03,1300,{type:'lowpass',to:380,q:.6,in:.008,wet:.35});tone(t,note(6),.12,.03,{to:note(3),in:.008,wet:.4})}],
  pulse:[.3,t=>{brush(t,.55,.09,300,{to:900,q:.6,in:.14,wet:.7});tone(t,note(0),.6,.05,{in:.1,wet:.7})}],
  hurt:[.25,t=>{tone(t,74,.16,.34,{to:50,wet:.2});tone(t+.15,66,.2,.22,{to:44,wet:.2});tone(t,note(1),.13,.09,{to:note(-1),wet:.3});tone(t+.15,note(0),.14,.06,{to:note(-2),wet:.3})}],
  block:[.2,t=>{glass(t,10,.08,0,.9);glass(t+.03,12,.05,0,.9)}],
@@ -185,7 +189,7 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,Z:[],zapT:.5,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={lines:1,split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+l('sharpen')*(l('sharpen')+3))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
@@ -194,7 +198,9 @@ function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,lu
  const lm=1.2**(l('lines')-1),fast=1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate);
  S.ld=S.dmg*lm;S.or=5;S.od=S.dmg*1.2*(1+.35*T('mass'))*1.2**Math.max(0,l('orbit')-6);S.os=(1+.25*T('spin'))*(1+(fast-1)/2);S.orbit=(l('orbit')?Math.min(6,l('orbit'))+(l('split')>>1):0)+T('moon');
  S.pd=S.dmg*(.8+.5*l('pulse'))*1.12**Math.max(0,l('pulse')-5);S.pr=(75+22*Math.min(5,l('pulse')))*(1+.1*l('pierce'));S.pe=3.2/fast;
- S.nd=S.dmg*2.3*1.2**(l('nade')-1);S.nr=58*(1+.05*Math.min(8,l('nade')-1))*(1+.1*l('pierce'));S.ne=2.3/fast;S.nn=1+(l('split')>>1);if(T('big'))S.or=10;
+ S.nd=S.dmg*2.3*1.2**(l('nade')-1);S.nr=58*(1+.05*Math.min(8,l('nade')-1))*(1+.1*l('pierce'));S.ne=2.3/fast;
+ {const z=l('zap');S.zd=S.dmg*2.8*1.2**Math.max(0,z-ZAP.length);S.zr=145*(z>3?1.25:1)*(1+.1*l('pierce'));S.zc=(z>1)+(z>2)+(z>5?2:0)+l('bounce');S.zb=1+(z>4)+(l('split')>>1);S.zf=z>6;S.ze=.95/fast}
+ S.nn=1+(l('split')>>1);if(T('big'))S.or=10;
  if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.ld*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.2*T('sever')}
  if(G.cls=='circle'){S.ld*=.5;S.ar=95*(1+.15*T('wide'));S.ad=S.dmg*.5*(1+.2*(S.n-1))*(1+.25*T('grind'));S.wd=S.dmg*1.5*T('ripple')*(1+.3*T('swell'));S.wr=170*(1+.15*T('swell'));S.we=3*(1-.2*T('tempo'))}}
 
@@ -262,7 +268,7 @@ const squareDist=w=>{const x=G.x-w.x,y=G.y-w.y,c=Math.cos(w.a),n=Math.sin(w.a);r
 // The Reckoning: comes once, at level 55. Five lives, one per color, each fought with that color's power.
 const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:60};
 // rough damage per second your build can put on one target
-const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0))+(has('nade')?S.nd*S.nn/S.ne:0);
+const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0))+(has('nade')?S.nd*S.nn/S.ne:0)+(has('zap')?S.zd/S.ze:0);
 function reckoning(){snd('boss');G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
 function nextPhase(e){snd('phase');e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
 function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
@@ -335,7 +341,7 @@ function levelUp(){G.queue--;snd('level');const o=options();if(demo)return take(
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
  const sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
- show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(has('nade')?[['Damage per grenade',fmt(S.nd)]]:[]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}${slots()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="sb"></button><button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
+ show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(has('nade')?[['Damage per grenade',fmt(S.nd)]]:[]),...(has('zap')?[['Damage per zap',fmt(S.zd)],['Zap chains to',S.zc+' more']]:[]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}${slots()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="sb"></button><button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
  const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();soundButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
  $('res').onclick=tap(resume);if(G.cls)$('tr').onclick=tap(()=>tree(false));$('quit').onclick=tap(()=>{G.used=1;die()})}
 function soundButton(){const b=$('sb'),t=()=>b.textContent='Sound: '+(save.snd?'on':'off');t();b.onclick=()=>{save.snd=!save.snd;store();t();if(save.snd){sndWake();setTimeout(()=>{const d=demo;demo=false;snd('level');demo=d},80)}else AC?.suspend()}}
@@ -383,6 +389,10 @@ function move(dt){G.x+=G.kx*dt;G.y+=G.ky*dt;G.kx*=.9;G.ky*=.9;G.dcd-=dt;G.dash-=
 /* ---------- simulation ---------- */
 // Grenade: aims where the most enemies stand close together, and is in the air for a moment
 function thick(){const c=G.E.filter(e=>Math.hypot(e.x-G.x,e.y-G.y)<270);let b=null,m=-1;for(let i=0;i<9&&c.length;i++){const e=pick(c);let n=e.kind=='boss'?6:e.kind=='hex'?3:0;for(const o of c)if(Math.abs(o.x-e.x)<S.nr&&Math.abs(o.y-e.y)<S.nr)n++;if(n>m){m=n;b=e}}return b}
+// Zap: strikes the nearest enemy in the ring, then leaps from one to the next, a little weaker each time
+function zap(used){let x=G.x,y=G.y,reach=S.zr,d=S.zd;const p=[[x,y]];for(let i=0;i<=S.zc;i++){let e=null,m=1e9;for(const o of G.E){if(o.hp<=0||used.has(o))continue;const q=Math.hypot(o.x-x,o.y-y)-o.r;if(q<reach&&q<m){m=q;e=o}}if(!e)break;
+ used.add(e);x=e.x;y=e.y;p.push([x,y]);if(S.zf&&e.kind!='boss')e.stun=Math.max(e.stun||0,.45);hurt(e,d);d*=.88;reach=115}
+ if(p.length>1)G.Z.push({p,t:.18,s:R()*99});return p.length>1}
 function lob(x,y,tx,ty,d,hop){if(G.G.length<40)G.G.push({x,y,tx,ty,d,hop,t:0,T:.35+Math.hypot(tx-x,ty-y)/620})}
 const CELL=44,blast=(x,y)=>(snd('boom',x),ring(x,y,55*(1+.2*(G.tr.crater||0)),S.main*.4*(1+.3*(G.tr.crater||0))));
 function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
@@ -441,6 +451,8 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  G.orb+=dt*2.7*S.os;if(G.tr.saturn){for(const e of [...G.E])if(e.oh<=0&&Math.abs(Math.hypot(e.x-G.x,e.y-G.y)-64)<e.r+S.or){e.oh=.3/S.os;hurt(e,S.od*(1+.35*S.orbit))}}
  else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit,x=G.x+Math.cos(a)*64,y=G.y+Math.sin(a)*64;around(x,y,e=>{if(e.oh<=0&&(e.x-x)**2+(e.y-y)**2<(e.r+S.or+2)**2){e.oh=.35/S.os;hurt(e,S.od)}})}
  if(S.pulse&&(G.pulse-=dt)<0){G.pulse=S.pe;snd('pulse');ring(G.x,G.y,S.pr,S.pd)}
+ if(has('zap')&&(G.zapT-=dt)<0){const used=new Set;let any=0;for(let i=0;i<S.zb;i++)any+=zap(used);if(any){G.zapT=S.ze;snd('zap')}}
+ for(const z of G.Z)z.t-=dt;G.Z=G.Z.filter(z=>z.t>0);
  if(has('nade')&&(G.nadeT-=dt)<0){const t=thick();if(t){G.nadeT=S.ne;for(let i=0;i<S.nn;i++){const q=i?thick():t,o=i?24:0;lob(G.x,G.y,q.x+(R()-.5)*o,q.y+(R()-.5)*o,S.nd,S.bounce)}}}
  for(const n of G.G){n.t+=dt/n.T;if(n.t>=1){snd('boom',n.tx);ring(n.tx,n.ty,S.nr,n.d);for(let i=0;i<12&&G.P.length<240;i++){const a=R()*TAU,v=90+R()*150;G.P.push({x:n.tx,y:n.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.35})}
   if(n.hop>0){const far=G.E.filter(e=>{const d=Math.hypot(e.x-n.tx,e.y-n.ty);return e.hp>0&&d>S.nr*.7&&d<230});if(far.length){const e=pick(far);lob(n.tx,n.ty,e.x,e.y,n.d*.7,n.hop-1)}}}}G.G=G.G.filter(n=>n.t<1);
@@ -514,6 +526,8 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  for(const f of G.F){neon(()=>g.arc(f.x,f.y,f.r,0,TAU),COLORS.violet.c,1.4);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(f.x,f.y,f.r*Math.max(0,f.t/1.5),0,TAU);g.stroke()}g.strokeStyle=g.fillStyle='#fff';
  if(G.V){const v=G.V;neon(()=>g.arc(v.x,v.y,20+110*v.t/.9,0,TAU),COLORS.violet.c,1.6)}
  g.beginPath();for(const p of G.P)if(!p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}g.lineWidth=1.2;g.stroke();if(G.dash>-.3&&G.col.red)neon(()=>{for(const p of G.P)if(p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}},COLORS.red.c,1.6);
+ if(has('zap')){g.globalAlpha=.22;g.lineWidth=1;g.setLineDash([3,7]);g.beginPath();g.arc(G.x,G.y,S.zr,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+ for(const z of G.Z){const path=()=>{g.beginPath();g.moveTo(...z.p[0]);let n=calm?z.s:z.s+(z.t*40|0);for(let i=1;i<z.p.length;i++){const[a,b]=z.p[i-1],[c,d]=z.p[i],l=Math.hypot(c-a,d-b)||1,k=Math.max(2,l/16|0);for(let j=1;j<k;j++){const q=Math.sin(++n*127.1)*8;g.lineTo(a+(c-a)*j/k-(d-b)/l*q,b+(d-b)*j/k+(c-a)/l*q)}g.lineTo(c,d)}g.stroke()};g.globalAlpha=Math.min(1,z.t/.1);g.strokeStyle='#000';g.lineWidth=7;path();g.strokeStyle='#fff';g.lineWidth=2.8;path();g.globalAlpha=1}
  for(const n of G.G){const k=n.t,x=n.x+(n.tx-n.x)*k,y=n.y+(n.ty-n.y)*k,z=Math.sin(k*Math.PI)*70;g.lineWidth=1;g.globalAlpha=.5;g.setLineDash([4,6]);g.beginPath();g.arc(n.tx,n.ty,S.nr,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1;
   g.fillStyle='#000';g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(x,y-z,7+z*.04,0,TAU);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-z,2.6,0,TAU);g.fill()}
  for(const o of G.O){if(o.c){neon(()=>g.arc(o.x,o.y,o.r,0,TAU),o.c,1+3*(1-o.r/o.max));continue}g.lineWidth=1+4*(1-o.r/o.max);g.beginPath();g.arc(o.x,o.y,o.r,0,TAU);g.stroke()}
