@@ -137,7 +137,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=23;let updated=false; // keep VER equal to the number in sw.js
+const VER=24;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
 let AC=null,BUS=null,WET=null,HISS=null;const sndGap={},SCALE=[0,2,4,7,9],note=i=>146.83*2**((SCALE[((i%5)+5)%5]+12*Math.floor(i/5))/12);
@@ -250,7 +250,7 @@ function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){snd('block
  G.hp-=dm;G.inv=.45;snd('hurt');shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
 // one attack per color. Red's charge lives with the movement code in step().
 function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;const big=e.rk||e.kind=='boss';
- if(e.col=='green'){const reach=big?200:160;e.link=d<reach+e.r;if(e.link&&(e.pt-=dt)<=0){e.pt=.5;if(G.inv<=0){ // drain: hurts while you are linked, and feeds it a little
+ if(e.col=='green'){const reach=big?130:100;e.link=d<reach+e.r;if(e.link&&(e.pt-=dt)<=0){e.pt=.5;if(G.inv<=0){ // drain: hurts while you are linked, and feeds it a little
    const h=Math.min(e.max*.02,e.max-e.hp,e.max*.5-(e.fed||0));if(h>0){e.hp+=h;e.fed=(e.fed||0)+h}return ouch(Math.min(e.dm*.25,S.hp*.06))}}return}
  if(e.wind>0){if((e.wind-=dt)<=0)G.W.push({x:e.x,y:e.y,a:e.a,r:e.r,max:big?250:190,dm:Math.min(e.dm*.6,S.hp*.3)});return}
  if(d>380||(e.pt-=dt)>0)return;
@@ -260,14 +260,14 @@ function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;co
 // how far you are from the middle of a square wave, measured the square way
 const squareDist=w=>{const x=G.x-w.x,y=G.y-w.y,c=Math.cos(w.a),n=Math.sin(w.a);return Math.max(Math.abs(x*c+y*n),Math.abs(y*c-x*n))};
 // The Reckoning: comes once, at level 55. Five lives, one per color, each fought with that color's power.
-const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:100};
+const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:60};
 // rough damage per second your build can put on one target
 const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0))+(has('nade')?S.nd*S.nn/S.ne:0);
 function reckoning(){snd('boss');G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
 function nextPhase(e){snd('phase');e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
 function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
 // Zero: comes once, at level 100. No color. Three lives, one attack each: a spiral of zeros, a chain of charges, a blackout.
-const ZERO={level:100,ink:250};
+const ZERO={level:100,ink:150};
 function zeroComes(){snd('boss');G.zDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);e.col=null;e.zero=1;e.r=46;e.sp=40;e.dm=S.hp*.4;e.hp=e.max=oneTarget()*12;e.pt=1.5;e.sa=0;e.xp=400;G.rk=e;G.E=[e];G.Q=[];ring(G.x,G.y,420,0);shake=16;toast('Everything times Zero')}
 function nextZero(e){snd('phase');e.zero++;e.hp=e.max;e.imm=1.4;e.pt=1.6;e.ch=1.8;e.chain=2;e.cd=null;G.Q=[];ring(e.x,e.y,320,0);shake=14}
 function zeroed(e){G.rk=null;G.zWon=1;G.Q=[];drop(e.x,e.y-40,3);G.L.at(-1).id='carry';drop(e.x-44,e.y+20,3);drop(e.x+44,e.y+20,3);ring(e.x,e.y,420,0);shake=18;toast('Zero is nothing. +'+ZERO.ink+' ink')}
@@ -277,7 +277,7 @@ function zeroAct(e,dt,ux,uy){if(e.imm>0){e.imm-=dt;return}if(e.stun>0||(e.pt-=dt
  else if(e.zero==3){e.pt=2.1;const gap=Math.atan2(uy,ux)+(R()-.5)*1.6;for(let i=0;i<18;i++){const a=gap+(i+2)*TAU/22;nought(e,a,125)}}} // a gap of four, somewhere on your side
 function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
- const m=G.t/60,gain=Math.round(G.kills/15+m*5+G.bossN*13+(G.rkWon?RECK.ink:0)+(G.zWon?ZERO.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;const rank=logRun();store();
+ const m=G.t/60,gain=Math.round(G.kills/25+m*3+G.bossN*8+(G.rkWon?RECK.ink:0)+(G.zWon?ZERO.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;const rank=logRun();store();
  mode='dead';stick=null;snd('lose');$('hud').hidden=true;
  show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Your runs',rank?nth(rank)+' longest':'Not in your top 10'],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),...(G.rkDone?[['The Reckoning',G.rkWon?'Beaten':'Not beaten']]:[]),...(G.zDone?[['Zero',G.zWon?'Beaten':'Not beaten']]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button><button class="go" id="boardB">Leaderboard</button>`);$('boardB').onclick=tap(board);
  $('again').onclick=tap(start);$('shopB').onclick=tap(menu)}
