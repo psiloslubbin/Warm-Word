@@ -51,6 +51,8 @@ p{margin:0 0 16px}
 .info{min-height:72px;margin:14px 0 12px}
 .build>span:first-child{max-width:40%}.board{list-style:none;margin:0 0 18px;padding:0}.board li{display:grid;grid-template-columns:28px 70px 1fr auto;gap:8px;align-items:center;border-top:1.5px solid #fff;padding:9px 6px;font-size:13px;line-height:1.35}
 .board .n,.board .t{font-weight:800;font-size:17px}.board .w{text-align:right}.board i{display:block;width:max-content;margin:0 0 3px auto;font-style:normal;border:1.5px solid var(--c);padding:0 5px}.board .new{background:#fff;color:#000}
+.slots{display:flex;gap:22px;margin:0 0 16px;font-size:13px}.slots>div>div{display:flex;gap:7px;margin-top:5px}.slots i{position:relative;width:40px;height:40px;border:1.5px solid #fff;padding:4px;display:block}.slots i.no{border:1.5px dashed #777}
+.slots svg{display:block;width:100%;height:100%;fill:none;stroke:#fff;stroke-width:2.5}.slots em{position:absolute;right:-5px;bottom:-6px;background:#000;font-style:normal;font-weight:600;font-size:13px;line-height:1;padding:1px 2px}
 .build{font-size:14px;margin:0 0 18px}
 </style></head><body>
 <canvas id="c"></canvas>
@@ -65,16 +67,21 @@ function fmt(n){if(n<1000)return n<10&&n%1?n.toFixed(1):''+Math.round(n);const u
 const clock=t=>(t/60|0)+':'+String(t%60|0).padStart(2,'0');
 
 /* ---------- content: tune the game here ---------- */
+// A run has room for 2 weapons and 3 bonuses. Bonuses work on every weapon you carry. w:1 marks a weapon.
+const SLOTS={weapon:2,bonus:3};
+const has=k=>G.sk[k]>0,also=(d,o)=>d+Object.keys(o).filter(has).map(k=>'. '+o[k]).join('');
 const SKILLS={
- split:{n:'Split',max:5,d:'+1 line per volley',i:'M22 40V24M22 24L8 6M22 24V4M22 24L36 6'},
- pierce:{n:'Pierce',max:4,d:'Lines pass through +1 enemy',i:'M22 42V2M12 22a10 10 0 1 0 20 0a10 10 0 1 0-20 0'},
- rapid:{n:'Rapid',max:6,d:'Fire 18% faster',i:'M10 40V28M10 20V8M22 34V22M22 14V2M34 40V28M34 20V8'},
+ lines:{w:1,n:'Lines',max:99,d:'Your lines hit 20% harder',i:'M8 40L20 28M18 26L30 14M28 16L40 4'},
+ nade:{w:1,n:'Grenade',max:99,d:l=>l?'Blasts hit 20% harder and reach a little wider':'Lobs a grenade into the thick of the swarm. It explodes',i:'M12 28a10 10 0 1 0 20 0a10 10 0 1 0-20 0M22 18V12M18 12H27M27 12C33 10 36 13 36 18'},
+ split:{n:'Split',max:5,d:()=>also('+1 line per volley',{nade:'Every 2nd level adds a grenade',orbit:'Every 2nd level adds a dot'}),i:'M22 40V24M22 24L8 6M22 24V4M22 24L36 6'},
+ pierce:{n:'Pierce',max:4,d:()=>also('Lines pass through +1 enemy',{nade:'Grenade blasts are 10% wider',pulse:'Pulses are 10% wider'}),i:'M22 42V2M12 22a10 10 0 1 0 20 0a10 10 0 1 0-20 0'},
+ rapid:{n:'Rapid',max:6,d:'All your weapons fire 18% faster',i:'M10 40V28M10 20V8M22 34V22M22 14V2M34 40V28M34 20V8'},
  sharpen:{n:'Sharpen',max:99,d:n=>`+${4+2*n} base damage. Each one adds more than the last`,i:'M15 42V16L22 3L29 16V42M15 16H29M22 3V10'},
  power:{n:'Power',max:99,d:'+20% damage',i:'M18 42V2M22 42V2M26 42V2'},
- bounce:{n:'Ricochet',max:4,d:'Lines jump to +1 more enemy',i:'M4 38L16 8L28 36L40 6'},
+ bounce:{n:'Ricochet',max:4,d:()=>also('Lines jump to +1 more enemy',{nade:'Grenades hop and explode once more'}),i:'M4 38L16 8L28 36L40 6'},
  burst:{n:'Burst',max:5,d:'+15% chance a kill bursts into lines',i:'M22 16V2M22 28V42M16 22H2M28 22H42M17 17L8 8M27 27L36 36M27 17L36 8M17 27L8 36'},
- orbit:{n:'Orbit',max:6,d:'+1 dot circling you',i:'M6 22a16 16 0 1 0 32 0a16 16 0 1 0-32 0M19 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M19 22h6'},
- pulse:{n:'Pulse',max:5,d:'A ring pushes and hurts what is near',i:'M19 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11 22a11 11 0 1 0 22 0a11 11 0 1 0-22 0M3 22a19 19 0 1 0 38 0a19 19 0 1 0-38 0'},
+ orbit:{w:1,n:'Orbit',max:99,d:l=>l<6?'+1 dot circling you':'Dots hit 20% harder',i:'M6 22a16 16 0 1 0 32 0a16 16 0 1 0-32 0M19 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M19 22h6'},
+ pulse:{w:1,n:'Pulse',max:99,d:l=>l?'A stronger pulse'+(l<5?' that reaches further':''):'A ring pushes and hurts what is near',i:'M19 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11 22a11 11 0 1 0 22 0a11 11 0 1 0-22 0M3 22a19 19 0 1 0 38 0a19 19 0 1 0-38 0'},
  crit:{n:'Keen',max:6,d:'+6% critical chance. Past 100%, crits can hit for triple',i:'M22 2L26 18L42 22L26 26L22 42L18 26L2 22L18 18Z'},
  swift:{n:'Swift',max:2,d:'Move 10% faster',i:'M6 8L20 22L6 36M22 8L36 22L22 36'},
  magnet:{n:'Magnet',max:3,d:'Pickup range +50%',i:'M8 4V22a14 14 0 0 0 28 0V4M4 10H12M32 10H40'},
@@ -128,7 +135,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=18;let updated=false; // keep VER equal to the number in sw.js
+const VER=19;let updated=false; // keep VER equal to the number in sw.js
 /* ---------- state ---------- */
 let W,H,Z,mode='menu',demo=true,G,S,shake=0,stick=null,holds=new Map,keys={},toastT;
 function resize(){const d=Math.min(devicePixelRatio||1,2),w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;const s=Math.min(w,h)/400;Z=clamp(s,.8,1.7);W=w/Z;H=h/Z;g.setTransform(d*Z,0,0,d*Z,0,0)}
@@ -137,15 +144,18 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
- if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={split:2,rapid:2,orbit:2};calc();G.t=50}}
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
+ if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={lines:1,split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+l('sharpen')*(l('sharpen')+3))*1.2**l('power')*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
  rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:l('pierce'),len:G.sp.dinner?44:22,bounce:l('bounce'),burst:.15*l('burst'),
  orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
- S.ld=S.dmg;S.or=5;S.od=S.dmg*.8*(1+.35*T('mass'));S.os=1+.25*T('spin');S.orbit+=T('moon');if(T('big'))S.or=10;
- if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.dmg*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.2*T('sever')}
- if(G.cls=='circle'){S.ld=S.dmg*.5;S.ar=95*(1+.15*T('wide'));S.ad=S.dmg*.5*(1+.2*(S.n-1))*(1+.25*T('grind'));S.wd=S.dmg*1.5*T('ripple')*(1+.3*T('swell'));S.wr=170*(1+.15*T('swell'));S.we=3*(1-.2*T('tempo'))}}
+ const lm=1.2**(l('lines')-1),fast=1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate);
+ S.ld=S.dmg*lm;S.or=5;S.od=S.dmg*1.2*(1+.35*T('mass'))*1.2**Math.max(0,l('orbit')-6);S.os=(1+.25*T('spin'))*(1+(fast-1)/2);S.orbit=(l('orbit')?Math.min(6,l('orbit'))+(l('split')>>1):0)+T('moon');
+ S.pd=S.dmg*(.8+.5*l('pulse'))*1.12**Math.max(0,l('pulse')-5);S.pr=(75+22*Math.min(5,l('pulse')))*(1+.1*l('pierce'));S.pe=3.2/fast;
+ S.nd=S.dmg*2.3*1.2**(l('nade')-1);S.nr=58*(1+.05*Math.min(8,l('nade')-1))*(1+.1*l('pierce'));S.ne=2.3/fast;S.nn=1+(l('split')>>1);if(T('big'))S.or=10;
+ if(G.cls=='line'){S.rate*=1+.15*T('heat');S.main=S.ld*S.n*1.3*(1+.2*T('focus'))*(1+.15*T('weight'));S.critd+=.2*T('sever')}
+ if(G.cls=='circle'){S.ld*=.5;S.ar=95*(1+.15*T('wide'));S.ad=S.dmg*.5*(1+.2*(S.n-1))*(1+.25*T('grind'));S.wd=S.dmg*1.5*T('ripple')*(1+.3*T('swell'));S.wr=170*(1+.15*T('swell'));S.we=3*(1-.2*T('tempo'))}}
 
 const steer=()=>save.ctl=='steer',DASH=2.4;
 // from level 80 every level makes the swarm tougher, faster, thicker and harder-hitting
@@ -211,7 +221,7 @@ const squareDist=w=>{const x=G.x-w.x,y=G.y-w.y,c=Math.cos(w.a),n=Math.sin(w.a);r
 // The Reckoning: comes once, at level 55. Five lives, one per color, each fought with that color's power.
 const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:100};
 // rough damage per second your build can put on one target
-const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0));
+const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0))+(has('nade')?S.nd*S.nn/S.ne:0);
 function reckoning(){G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
 function nextPhase(e){e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
 function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
@@ -257,7 +267,14 @@ function toast(s,c,q){if(demo)return;const e=$('toast');e.innerHTML=(q>=0?tagSvg
 let shown=0;const tap=f=>()=>{if(performance.now()-shown>400)f()};
 function show(h){$('panel').innerHTML=h;$('ui').hidden=false;$('ui').scrollTop=0;shown=performance.now()}
 function resume(){$('ui').hidden=true;mode='play';G.inv=Math.max(G.inv,.7);last=0;if(G.queue)levelUp()}
-function options(){const a=Object.keys(SKILLS).filter(k=>(G.sk[k]||0)<SKILLS[k].max),o=[];while(o.length<3&&a.length)o.push(a.splice(R()*a.length|0,1)[0]);return o}
+function options(){const all=Object.keys(SKILLS),own=w=>all.filter(k=>has(k)&&!!SKILLS[k].w==w).length,wf=own(true)>=SLOTS.weapon,bf=own(false)>=SLOTS.bonus;
+ const a=all.filter(k=>(G.sk[k]||0)<SKILLS[k].max&&(has(k)||!(SKILLS[k].w?wf:bf))),o=[];
+ if(!wf&&G.lvl>2)o.push(pick(a.filter(k=>SKILLS[k].w&&!has(k)))); // an empty weapon slot always gets an offer
+ const rest=a.filter(k=>!o.includes(k)&&(wf||G.lvl<=2||has(k)||!SKILLS[k].w));while(o.length<3&&rest.length)o.push(rest.splice(R()*rest.length|0,1)[0]);
+ return o.sort(()=>R()-.5)}
+// the five slots, filled or empty
+function slots(){const all=Object.keys(SKILLS).filter(has),box=(k)=>k?`<i><svg viewBox="0 0 44 44"><path d="${SKILLS[k].i}"/></svg><em>${G.sk[k]}</em></i>`:'<i class="no"></i>',set=(w,n)=>{const m=all.filter(k=>!!SKILLS[k].w==w);return Array.from({length:Math.max(n,m.length)},(_,i)=>box(m[i])).join('')};
+ return`<div class="slots"><div><span>Weapons</span><div>${set(true,SLOTS.weapon)}</div></div><div><span>Bonuses</span><div>${set(false,SLOTS.bonus)}</div></div></div>`}
 function take(k){G.sk[k]=(G.sk[k]||0)+1;calc();if(k=='vigor')G.hp=Math.min(S.hp,G.hp+40)}
 const spent=()=>Object.values(G.tr).reduce((a,b)=>a+b,0),opens=(path,i)=>!i||(G.tr[path[i-1][0]]||0)>=path[i-1][2];
 function chooseClass(){mode='pick';stick=null;show(`<h2>Level ${CLASS_AT}</h2><p>Choose what you become for the rest of this run. Your next ${POINTS} levels each give a point for its skill tree. That fills one path and half of another.</p>`+Object.keys(CLASSES).map(k=>{const c=CLASSES[k];return`<button class="card klass" data-k="${k}" style="--c:${TINT[k]}"><svg viewBox="0 0 44 44"><path d="${c.i}" style="stroke-width:${c.w}"/></svg><span><b>${c.n}</b>${c.d}<span class="chips">${Object.keys(c.paths).map(p=>`<i style="--c:${TINT[p]}">${p}</i>`).join('')}</span></span></button>`}).join(''));
@@ -273,11 +290,11 @@ function tree(point){mode=point?'pick':'pause';stick=null;const c=CLASSES[G.cls]
 function levelUp(){G.queue--;const o=options();if(demo)return take(pick(o));
  if(!G.cls&&G.lvl-G.queue>=CLASS_AT)return chooseClass();
  if(G.cls&&spent()<POINTS)return tree(true);
- mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):'New'}</span></b>${typeof s.d=='function'?s.d(l):s.d}</span></button>`}).join(''));
+ mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+slots()+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):s.w?'New weapon':'New bonus'}</span></b>${typeof s.d=='function'?s.d(l):s.d}</span></button>`}).join(''));
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
- const sk=Object.keys(G.sk).map(k=>SKILLS[k].n+' '+G.sk[k]).join(', '),sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
- show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}<div class="line build"><span>Skills</span><b>${sk||'None yet'}</b></div><div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
+ const sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
+ show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(has('nade')?[['Damage per grenade',fmt(S.nd)]]:[]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}${slots()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
  const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
  $('res').onclick=tap(resume);if(G.cls)$('tr').onclick=tap(()=>tree(false));$('quit').onclick=tap(()=>{G.used=1;die()})}
 function flipButton(then){const b=$('flip');if(!b)return;const t=()=>b.textContent='Steering: '+(save.flip?'reversed':'normal');t();b.onclick=()=>{save.flip=!save.flip;holds.clear();store();t();then?.()}}
@@ -322,6 +339,9 @@ function move(dt){G.x+=G.kx*dt;G.y+=G.ky*dt;G.kx*=.9;G.ky*=.9;G.dcd-=dt;G.dash-=
  if(G.dash>0)for(const o of[-8,0,8])G.P.push({x:G.x-n*o,y:G.y+c*o,vx:c*160,vy:n*160,t:.22,c:!!G.col.red&&!G.prism})}
 
 /* ---------- simulation ---------- */
+// Grenade: aims where the most enemies stand close together, and is in the air for a moment
+function thick(){const c=G.E.filter(e=>Math.hypot(e.x-G.x,e.y-G.y)<270);let b=null,m=-1;for(let i=0;i<9&&c.length;i++){const e=pick(c);let n=e.kind=='boss'?6:e.kind=='hex'?3:0;for(const o of c)if(Math.abs(o.x-e.x)<S.nr&&Math.abs(o.y-e.y)<S.nr)n++;if(n>m){m=n;b=e}}return b}
+function lob(x,y,tx,ty,d,hop){if(G.G.length<40)G.G.push({x,y,tx,ty,d,hop,t:0,T:.35+Math.hypot(tx-x,ty-y)/620})}
 const CELL=44,blast=(x,y)=>ring(x,y,55*(1+.2*(G.tr.crater||0)),S.main*.4*(1+.3*(G.tr.crater||0)));
 function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  if(G.prism){if(G.white>0){G.white-=dt;G.inv=Math.max(G.inv,.5);if(G.white<=0)G.wcd=WHITE.every}else if((G.wcd-=dt)<=0){G.white=WHITE.lasts;shake=10}}
@@ -378,7 +398,10 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  // orbit, pulse, rings
  G.orb+=dt*2.7*S.os;if(G.tr.saturn){for(const e of [...G.E])if(e.oh<=0&&Math.abs(Math.hypot(e.x-G.x,e.y-G.y)-64)<e.r+S.or){e.oh=.3/S.os;hurt(e,S.od*(1+.35*S.orbit))}}
  else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit,x=G.x+Math.cos(a)*64,y=G.y+Math.sin(a)*64;around(x,y,e=>{if(e.oh<=0&&(e.x-x)**2+(e.y-y)**2<(e.r+S.or+2)**2){e.oh=.35/S.os;hurt(e,S.od)}})}
- if(S.pulse&&(G.pulse-=dt)<0){G.pulse=3.2;ring(G.x,G.y,75+22*S.pulse,S.dmg*(.8+.5*S.pulse))}
+ if(S.pulse&&(G.pulse-=dt)<0){G.pulse=S.pe;ring(G.x,G.y,S.pr,S.pd)}
+ if(has('nade')&&(G.nadeT-=dt)<0){const t=thick();if(t){G.nadeT=S.ne;for(let i=0;i<S.nn;i++){const q=i?thick():t,o=i?24:0;lob(G.x,G.y,q.x+(R()-.5)*o,q.y+(R()-.5)*o,S.nd,S.bounce)}}}
+ for(const n of G.G){n.t+=dt/n.T;if(n.t>=1){ring(n.tx,n.ty,S.nr,n.d);for(let i=0;i<12&&G.P.length<240;i++){const a=R()*TAU,v=90+R()*150;G.P.push({x:n.tx,y:n.ty,vx:Math.cos(a)*v,vy:Math.sin(a)*v,t:.35})}
+  if(n.hop>0){const far=G.E.filter(e=>{const d=Math.hypot(e.x-n.tx,e.y-n.ty);return e.hp>0&&d>S.nr*.7&&d<230});if(far.length){const e=pick(far);lob(n.tx,n.ty,e.x,e.y,n.d*.7,n.hop-1)}}}}G.G=G.G.filter(n=>n.t<1);
  for(const o of G.O){o.r+=420*dt;if(o.d)for(const e of G.E){const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;if(d<Math.min(o.r,o.max)+e.r&&!o.seen.has(e)){o.seen.add(e);e.kx+=dx/d*2600/e.r;e.ky+=dy/d*2600/e.r;if(o.src=='wave'&&G.tr.stun)e.stun=e.kind=='boss'?.3:1;hurt(e,o.d,0,o.src)}}}
  // pickups
  if(G.sp.gravity&&(G.grav-=dt)<0){G.grav=10;G.X.forEach(x=>x.f=Math.max(x.f,1))}
@@ -449,6 +472,8 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  for(const f of G.F){neon(()=>g.arc(f.x,f.y,f.r,0,TAU),COLORS.violet.c,1.4);g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(f.x,f.y,f.r*Math.max(0,f.t/1.5),0,TAU);g.stroke()}g.strokeStyle=g.fillStyle='#fff';
  if(G.V){const v=G.V;neon(()=>g.arc(v.x,v.y,20+110*v.t/.9,0,TAU),COLORS.violet.c,1.6)}
  g.beginPath();for(const p of G.P)if(!p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}g.lineWidth=1.2;g.stroke();if(G.dash>-.3&&G.col.red)neon(()=>{for(const p of G.P)if(p.c){g.moveTo(p.x,p.y);g.lineTo(p.x-p.vx*.05,p.y-p.vy*.05)}},COLORS.red.c,1.6);
+ for(const n of G.G){const k=n.t,x=n.x+(n.tx-n.x)*k,y=n.y+(n.ty-n.y)*k,z=Math.sin(k*Math.PI)*70;g.lineWidth=1;g.globalAlpha=.5;g.setLineDash([4,6]);g.beginPath();g.arc(n.tx,n.ty,S.nr,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1;
+  g.fillStyle='#000';g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(x,y-z,7+z*.04,0,TAU);g.fill();g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(x,y-z,2.6,0,TAU);g.fill()}
  for(const o of G.O){if(o.c){neon(()=>g.arc(o.x,o.y,o.r,0,TAU),o.c,1+3*(1-o.r/o.max));continue}g.lineWidth=1+4*(1-o.r/o.max);g.beginPath();g.arc(o.x,o.y,o.r,0,TAU);g.stroke()}
  if(G.tr.saturn){g.lineWidth=S.or;g.setLineDash([26,4]);g.lineDashOffset=-G.orb*64;g.beginPath();g.arc(G.x,G.y,64,0,TAU);g.stroke();g.setLineDash([])}else for(let i=0;i<S.orbit;i++){const a=G.orb+i*TAU/S.orbit;g.beginPath();g.arc(G.x+Math.cos(a)*64,G.y+Math.sin(a)*64,S.or,0,TAU);g.fill()}
  drawLoot(vis);
@@ -482,7 +507,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  else if(G.rk){const e=G.rk,y=$('row').getBoundingClientRect().bottom/Z+9,w=(W-32-16-52/Z)/5;for(let i=0;i<5;i++){const x=16+i*(w+4),live=5-i>=e.rk,now=5-i==e.rk;g.fillStyle='#333';g.fillRect(x,y,w,6);if(live){g.fillStyle=now?C(COLORS[e.col].c):'#fff';g.fillRect(x,y,now?w*clamp(e.hp/e.max,0,1):w,6)}}g.fillStyle='#fff'}
  if(G.wr>0){g.save();g.globalCompositeOperation='difference';g.fillStyle='#fff';g.beginPath();g.arc(W/2,H/2,G.wr,0,TAU);g.fill();g.restore()}
  $('hud').style.mixBlendMode=G.wr>H/2-60?'difference':'';
- if(!demo){$('xp').style.width=100*G.xp/need(G.lvl)+'%';$('lv').textContent='Lv '+G.lvl;$('tm').textContent=clock(G.t);$('dp').textContent=fmt(G.cls=='line'?S.main:S.dmg)+' dmg'}}
+ if(!demo){$('xp').style.width=100*G.xp/need(G.lvl)+'%';$('lv').textContent='Lv '+G.lvl;$('tm').textContent=clock(G.t);$('dp').textContent=fmt(G.cls=='line'?S.main:S.ld)+' dmg'}}
 let last=0;
 function frame(n){const dt=last?Math.min(.034,(n-last)/1000):0;last=n;shake=Math.max(0,shake-40*dt);if((mode=='play'||mode=='menu')&&dt)step(dt);draw();requestAnimationFrame(frame)}
 reset(true);menu();requestAnimationFrame(frame);
