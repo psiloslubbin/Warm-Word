@@ -36,6 +36,7 @@ p{margin:0 0 16px}
 .card b{display:flex;justify-content:space-between;gap:8px;font-weight:800;font-size:17px}
 .card b span{font-weight:400;font-size:13px}
 .shop{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.shop button.full{opacity:1;background:#fff;color:#000}.shop span{font-weight:600}h3{font-weight:800;font-size:18px;margin:18px 0 10px}
 .shop button{padding:10px 12px;font-size:14px;line-height:1.35}
 .shop b{display:block;font-weight:800;font-size:15px}
 .line{display:flex;justify-content:space-between;gap:12px;border-top:1.5px solid #fff;padding:9px 0}
@@ -112,10 +113,17 @@ const COLORS={
  violet:{n:'Ultraviolet Diamond',s:'Ultraviolet',c:'#9a3dff',c2:'#ff45ec',d:()=>'Every 5 seconds, a rift drags enemies together and bursts.'}};
 const SPECIAL_ODDS={hex:.07,boss:.5};
 const SUPER={boss:.55,hp:2.5}; // only bosses can be colored
-const META={dmg:['Stronger','+10% damage'],hp:['Thicker','+10 health'],rate:['Quicker','+4% fire rate'],luck:['Luckier','Better loot']};
+const META={
+ dmg:['Stronger','+10% damage',20,1.55],hp:['Thicker','+10 health',20,1.5],rate:['Quicker','+4% fire rate',25,1.55],crit:['Sharper Eye','+2% crit chance',25,1.5,15],
+ arm:['Tougher','Take 4% less damage',30,1.5,8],regen:['Mender','Heal 0.2 a second',25,1.5,10],xp:['Wiser','+5% experience',25,1.5,10],luck:['Luckier','Better loot',25,1.55,10],
+ dash:['Fleeter','Dash recharges 6% faster',25,1.5,8],mag:['Long Arms','+12% pickup range',15,1.5,8],well:['Inkwell','+6% ink',40,1.6,5],
+ head:['Head Start','Begin with a free level',50,1.8,3],roll:['Reroll','Swap your level-up cards once a run',50,1.8,3],pts:['Deeper Roots','+1 skill tree point',60,1.5,5],color:['Color Sense','Bosses are colored 8% more often',60,1.7,4],
+ life:['Spare Life','Once a run, get back up at 30% health',250,1,1],bslot:['Fourth Bonus','Carry 1 more bonus',350,1,1],wslot:['Third Weapon','Carry 1 more weapon',400,1,1]};
+const SHOP={'You':['dmg','hp','rate','crit','arm','regen','xp','luck','dash','mag','well'],'Your run':['head','roll','pts','color','life','bslot','wslot']};
+const NOUP=Object.fromEntries(Object.keys(META).map(k=>[k,0]));
 const KIND={ // radius, health, speed, damage, xp
  tri:[9,10,46,8,1],dia:[7,9,82,7,2],sq:[14,55,31,14,4],hex:[23,260,37,20,16],boss:[40,2400,33,30,80]};
-const cost=k=>Math.round(20*1.55**save.up[k]);
+const cost=k=>Math.round(META[k][2]*META[k][3]**save.up[k]),maxed=k=>save.up[k]>=(META[k][4]||1e9);
 const need=l=>Math.round(2+l*2+.3*l**1.9);
 const hpScale=t=>1.38**(t/60)*(1+t/150)*(1+(t/400)**5)*1.3**Math.max(0,t/60-9);
 
@@ -134,12 +142,13 @@ const CLASSES={
 const TINT={line:'#ff5a3c',Beam:'#ff4f9a',Impact:'#ff8a1f',Precision:'#ffd84a',circle:'#5b7cff',Aura:'#3dffc0',Waves:'#38b6ff',Moons:'#bda6ff'};
 for(const c in CLASSES)CLASSES[c].nodes=Object.values(CLASSES[c].paths).flat();
 /* ---------- save ---------- */
-let save={snd:true,runs:[],ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{dmg:0,hp:0,rate:0,luck:0}};
+let save={snd:true,runs:[],ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{...NOUP}};
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=26;let updated=false; // keep VER equal to the number in sw.js
+const VER=27;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
 let AC=null,BUS=null,WET=null,HISS=null;const sndGap={},SCALE=[0,2,4,7,9],note=i=>146.83*2**((SCALE[((i%5)+5)%5]+12*Math.floor(i/5))/12);
@@ -190,10 +199,10 @@ const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
  G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,Z:[],zapT:.5,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={lines:1,split:2,rapid:2,orbit:2};calc();G.t=50}}
-function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?{dmg:0,hp:0,rate:0,luck:0}:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
+function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?NOUP:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+l('sharpen')*(l('sharpen')+3))*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
  rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:l('pierce'),len:G.sp.dinner?44:22,bounce:l('bounce'),burst:.15*l('burst'),
- orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit'),critd:2+b('critd'),spd:112*(1+.1*l('swift')),mag:62*1.5**l('magnet'),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp'),regen:b('regen'),luck:u.luck};
+ orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit')+.02*u.crit,critd:2+b('critd'),spd:112*(1+.1*l('swift')),mag:62*1.5**l('magnet')*(1+.12*u.mag),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp')+.05*u.xp,regen:b('regen')+.2*u.regen,luck:u.luck,armor:1-.04*u.arm,dash:DASH*.94**u.dash};
  const lm=1.2**(l('lines')-1),fast=1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate);
  S.ld=S.dmg*lm;S.or=5;S.od=S.dmg*1.2*(1+.35*T('mass'))*1.2**Math.max(0,l('orbit')-6);S.os=(1+.25*T('spin'))*(1+(fast-1)/2);S.orbit=(l('orbit')?Math.min(6,l('orbit'))+(l('split')>>1):0)+T('moon');
  S.pd=S.dmg*(.8+.5*l('pulse'))*1.12**Math.max(0,l('pulse')-5);S.pr=(75+22*Math.min(5,l('pulse')))*(1+.1*l('pierce'));S.pe=3.2/fast;
@@ -209,7 +218,7 @@ const HARD_AT=80;let over=()=>demo?0:Math.max(0,G.lvl-HARD_AT+1);
 const HARD={hp:n=>1.15**n,speed:n=>1+Math.min(.45,.02*n),damage:n=>1+Math.min(1,.03*n),spawn:n=>1+Math.min(1.5,.05*n),color:n=>n?2:1,boss:n=>n?80:120};
 function superColor(kind){if(demo||!SUPER[kind])return null;
  const first=!Object.keys(save.found).length; // the very first one is a sure thing
- if(!first&&R()>=SUPER[kind]*(1+S.luck*.1)*HARD.color(over()))return null;
+ if(!first&&R()>=(SUPER[kind]+.08*save.up.color)*(1+S.luck*.1)*HARD.color(over()))return null;
  const all=Object.keys(COLORS),un=all.filter(c=>!G.col[c]);return pick(un.length?un:all)}
 function enemy(kind,x,y){const k=KIND[kind],col=superColor(kind),h=k[1]*hpScale(G.t)*(kind=='boss'?1+G.bossN*.5:1)*(col?SUPER.hp:1)*HARD.hp(over());if(col)toast(COLORS[col].s+' is here',COLORS[col].c);
  G.E.push({kind,col,pt:2,imm:0,x,y,r:k[0]*(col?1.2:1),hp:h,max:h,sp:k[2]*(.9+R()*.2)*(steer()?.9:1)*HARD.speed(over()),dm:k[3]*(1+G.t/200+(G.t/480)**3)*HARD.damage(over()),xp:k[4],a:R()*TAU,hit:0,oh:0,kx:0,ky:0,ch:4})}
@@ -252,7 +261,7 @@ function ring(x,y,r,d,c){G.O.push({x,y,r:0,max:r,d,c,seen:new Set})}
 /* ---------- colored enemies fight with the power they drop ---------- */
 // something hurts you: contact, a line, a burst. Returns true if the run is over.
 function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){snd('block');G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
- G.hp-=dm;G.inv=.45;snd('hurt');shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
+ G.hp-=dm*S.armor;G.inv=.45;snd('hurt');shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
 // one attack per color. Red's charge lives with the movement code in step().
 function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;const big=e.rk||e.kind=='boss';
  if(e.col=='green'){const reach=big?130:100;e.link=d<reach+e.r;if(e.link&&(e.pt-=dt)<=0){e.pt=.5;if(G.inv<=0){ // drain: hurts while you are linked, and feeds it a little
@@ -265,14 +274,14 @@ function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;co
 // how far you are from the middle of a square wave, measured the square way
 const squareDist=w=>{const x=G.x-w.x,y=G.y-w.y,c=Math.cos(w.a),n=Math.sin(w.a);return Math.max(Math.abs(x*c+y*n),Math.abs(y*c-x*n))};
 // The Reckoning: comes once, at level 55. Five lives, one per color, each fought with that color's power.
-const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:60};
+const RECK={level:55,order:['red','yellow','blue','violet','green'],hp:1.6,ink:40};
 // rough damage per second your build can put on one target
 const oneTarget=()=>S.rate*(1+Math.min(3,S.crit)*(S.critd-1))*(G.cls=='line'?S.main:S.ld*S.n+(G.cls=='circle'?S.ad*1.6:0))+(has('nade')?S.nd*S.nn/S.ne:0)+(has('zap')?S.zd/S.ze:0);
 function reckoning(){snd('boss');G.rkDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);G.rk=e;e.rk=1;e.col=RECK.order[0];e.r=50;e.sp=42;e.dm=Math.min(KIND.boss[3]*(1+G.t/300),S.hp*.5);e.hp=e.max=clamp(KIND.boss[1]*hpScale(G.t)*RECK.hp,oneTarget()*6,oneTarget()*13);e.pt=2;e.xp=200;shake=14;toast('The Reckoning has come')}
 function nextPhase(e){snd('phase');e.rk++;e.col=RECK.order[e.rk-1];e.hp=e.max;e.fed=0;e.imm=1.2;e.pt=1.4;e.ch=3;e.cd=null;e.wind=0;e.link=false;G.Q=[];G.W=[];ring(e.x,e.y,260,0,COLORS[e.col].c);shake=12}
 function reckoned(e){G.rk=null;G.rkWon=1;G.Q=[];G.F=[];G.W=[];const miss=Object.keys(COLORS).filter(c=>!G.col[c]);drop(e.x-34,e.y+30,4,miss.length?pick(miss):e.col);drop(e.x+40,e.y+34,2);drop(e.x,e.y-34,3);if(!G.sp.dinner)G.L.at(-1).id='dinner';e.col=null;toast('Reckoned. +'+RECK.ink+' ink')}
 // Zero: comes once, at level 100. No color. Three lives, one attack each: a spiral of zeros, a chain of charges, a blackout.
-const ZERO={level:100,ink:150};
+const ZERO={level:100,ink:100};
 function zeroComes(){snd('boss');G.zDone=1;G.bossN++;enemy('boss',...edge());const e=G.E.at(-1);e.col=null;e.zero=1;e.r=46;e.sp=40;e.dm=S.hp*.4;e.hp=e.max=oneTarget()*12;e.pt=1.5;e.sa=0;e.xp=400;G.rk=e;G.E=[e];G.Q=[];ring(G.x,G.y,420,0);shake=16;toast('Everything times Zero')}
 function nextZero(e){snd('phase');e.zero++;e.hp=e.max;e.imm=1.4;e.pt=1.6;e.ch=1.8;e.chain=2;e.cd=null;G.Q=[];ring(e.x,e.y,320,0);shake=14}
 function zeroed(e){G.rk=null;G.zWon=1;G.Q=[];drop(e.x,e.y-40,3);G.L.at(-1).id='carry';drop(e.x-44,e.y+20,3);drop(e.x+44,e.y+20,3);ring(e.x,e.y,420,0);shake=18;toast('Zero is nothing. +'+ZERO.ink+' ink')}
@@ -280,12 +289,13 @@ const nought=(e,a,v)=>G.Q.push({o:1,x:e.x+Math.cos(a)*e.r,y:e.y+Math.sin(a)*e.r,
 function zeroAct(e,dt,ux,uy){if(e.imm>0){e.imm-=dt;return}if(e.stun>0||(e.pt-=dt)>0)return;
  if(e.zero==1){e.pt=.17;e.sa+=.37;nought(e,e.sa,135);nought(e,e.sa+Math.PI,135)}
  else if(e.zero==3){e.pt=2.1;const gap=Math.atan2(uy,ux)+(R()-.5)*1.6;for(let i=0;i<18;i++){const a=gap+(i+2)*TAU/22;nought(e,a,125)}}} // a gap of four, somewhere on your side
-function die(){if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
+function die(){if(!demo&&save.up.life&&!G.spare){G.spare=1;G.hp=S.hp*.3;G.inv=2;ring(G.x,G.y,240,S.dmg*5);snd('special');toast('Spare Life used');return}
+ if(G.sp.draft&&!G.used){G.used=1;G.hp=S.hp/2;G.inv=2;ring(G.x,G.y,260,S.dmg*5);toast('Second Draft: back at half health');return}
  if(demo)return reset(true);
- const m=G.t/60,gain=Math.round(G.kills/25+m*3+G.bossN*8+(G.rkWon?RECK.ink:0)+(G.zWon?ZERO.ink:0)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;const rank=logRun();store();
+ const m=G.t/60,gain=Math.round((G.kills/40+m*2+G.bossN*5+(G.rkWon?RECK.ink:0)+(G.zWon?ZERO.ink:0))*(1+.06*save.up.well)),best=G.t>save.best;save.ink+=gain;save.best=Math.max(save.best,G.t);save.kills+=G.kills;const rank=logRun();store();
  mode='dead';stick=null;snd('lose');$('hud').hidden=true;
  show(`<h2>${best?'New best':'Run over'}</h2>${rows([['Survived',clock(G.t)],['Your runs',rank?nth(rank)+' longest':'Not in your top 10'],['Kills',fmt(G.kills)],['Level',G.lvl],...(G.cls?[['Class',CLASSES[G.cls].n]]:[]),...(G.rkDone?[['The Reckoning',G.rkWon?'Beaten':'Not beaten']]:[]),...(G.zDone?[['Zero',G.zWon?'Beaten':'Not beaten']]:[]),['Damage dealt',fmt(G.dealt)],['Ink earned','+'+gain]])}<button class="go solid" id="again" style="margin-top:16px">Go again</button><button class="go" id="shopB">Spend ink (${save.ink})</button><button class="go" id="boardB">Leaderboard</button>`);$('boardB').onclick=tap(board);
- $('again').onclick=tap(start);$('shopB').onclick=tap(menu)}
+ $('again').onclick=tap(start);$('shopB').onclick=tap(inkShop)}
 // your ten longest runs, on this device
 const nth=n=>n+(n>3?'th':['st','nd','rd'][n-1]);
 function logRun(){const run={t:Math.round(G.t*10)/10,l:G.lvl,k:G.kills,c:G.cls,r:G.rkWon?1:0,z:G.zWon?1:0,at:Date.now()};save.runs=[...save.runs,run].sort((a,b)=>b.t-a.t).slice(0,10);return save.runs.indexOf(run)+1}
@@ -313,48 +323,52 @@ function toast(s,c,q){if(demo)return;const e=$('toast');e.innerHTML=(q>=0?tagSvg
 let shown=0;const tap=f=>()=>{if(performance.now()-shown>(mode=='pick'?650:400)){f();snd(mode=='play'||mode=='pick'?'pick':'tap')}};
 function show(h){$('ui').className=mode=='pick'?'high':'';$('panel').innerHTML=h;$('ui').hidden=false;$('ui').scrollTop=0;shown=performance.now()}
 function resume(){$('ui').hidden=true;mode='play';G.inv=Math.max(G.inv,.7);last=0;if(G.queue)levelUp()}
-function options(){const all=Object.keys(SKILLS),own=w=>all.filter(k=>has(k)&&!!SKILLS[k].w==w).length,wf=own(true)>=SLOTS.weapon,bf=own(false)>=SLOTS.bonus;
+const room=w=>SLOTS[w]+(demo?0:save.up[w=='weapon'?'wslot':'bslot']),points=()=>POINTS+save.up.pts;
+function options(){const all=Object.keys(SKILLS),own=w=>all.filter(k=>has(k)&&!!SKILLS[k].w==w).length,wf=own(true)>=room('weapon'),bf=own(false)>=room('bonus');
  const a=all.filter(k=>(G.sk[k]||0)<SKILLS[k].max&&(has(k)||!(SKILLS[k].w?wf:bf))),o=[];
  if(!wf&&G.lvl>2)o.push(pick(a.filter(k=>SKILLS[k].w&&!has(k)))); // an empty weapon slot always gets an offer
  const rest=a.filter(k=>!o.includes(k)&&(wf||G.lvl<=2||has(k)||!SKILLS[k].w));while(o.length<3&&rest.length)o.push(rest.splice(R()*rest.length|0,1)[0]);
  return o.sort(()=>R()-.5)}
 // the five slots, filled or empty
 function slots(){const all=Object.keys(SKILLS).filter(has),box=(k)=>k?`<i><svg viewBox="0 0 44 44"><path d="${SKILLS[k].i}"/></svg><em>${G.sk[k]}</em></i>`:'<i class="no"></i>',set=(w,n)=>{const m=all.filter(k=>!!SKILLS[k].w==w);return Array.from({length:Math.max(n,m.length)},(_,i)=>box(m[i])).join('')};
- return`<div class="slots"><div><span>Weapons</span><div>${set(true,SLOTS.weapon)}</div></div><div><span>Bonuses</span><div>${set(false,SLOTS.bonus)}</div></div></div>`}
+ return`<div class="slots"><div><span>Weapons</span><div>${set(true,room('weapon'))}</div></div><div><span>Bonuses</span><div>${set(false,room('bonus'))}</div></div></div>`}
 function take(k){G.sk[k]=(G.sk[k]||0)+1;calc();if(k=='vigor')G.hp=Math.min(S.hp,G.hp+40)}
 const spent=()=>Object.values(G.tr).reduce((a,b)=>a+b,0),opens=(path,i)=>!i||(G.tr[path[i-1][0]]||0)>=path[i-1][2];
-function chooseClass(){mode='pick';stick=null;show(`<h2>Level ${CLASS_AT}</h2><p>Choose what you become for the rest of this run. Your next ${POINTS} levels each give a point for its skill tree. That fills one path and half of another.</p>`+Object.keys(CLASSES).map(k=>{const c=CLASSES[k];return`<button class="card klass" data-k="${k}" style="--c:${TINT[k]}"><svg viewBox="0 0 44 44"><path d="${c.i}" style="stroke-width:${c.w}"/></svg><span><b>${c.n}</b>${c.d}<span class="chips">${Object.keys(c.paths).map(p=>`<i style="--c:${TINT[p]}">${p}</i>`).join('')}</span></span></button>`}).join(''));
+function chooseClass(){mode='pick';stick=null;show(`<h2>Level ${CLASS_AT}</h2><p>Choose what you become for the rest of this run. Your next ${points()} levels each give a point for its skill tree. A full path costs 10.</p>`+Object.keys(CLASSES).map(k=>{const c=CLASSES[k];return`<button class="card klass" data-k="${k}" style="--c:${TINT[k]}"><svg viewBox="0 0 44 44"><path d="${c.i}" style="stroke-width:${c.w}"/></svg><span><b>${c.n}</b>${c.d}<span class="chips">${Object.keys(c.paths).map(p=>`<i style="--c:${TINT[p]}">${p}</i>`).join('')}</span></span></button>`}).join(''));
  document.querySelectorAll('.klass').forEach(b=>b.onclick=tap(()=>{G.cls=b.dataset.k;calc();resume()}))}
 // the skill tree: to spend a point, or just to look (from pause)
 function tree(point){mode=point?'pick':'pause';stick=null;const c=CLASSES[G.cls],P=Object.values(c.paths),lv=n=>G.tr[n]||0,find=id=>c.nodes.find(n=>n[0]==id);let sel=G.lastNode;
  const can=n=>P.some(p=>p.includes(n)&&opens(p,p.indexOf(n)))&&lv(n[0])<n[2];
  if(!sel||!can(find(sel))){const p=P.find(p=>p.some(n=>n[0]==sel)),nx=p&&p.find(can);sel=(nx||c.nodes.find(can)||c.nodes[0])[0]}
  const paint=()=>{const n=find(sel),ok=can(n),full=lv(sel)>=n[2];
-  show(`<div class="line" style="border:0;padding:0 0 12px"><h2 style="margin:0;font-size:28px;white-space:nowrap;flex:none">${c.n}</h2><b>${point?POINTS-spent()+'/'+POINTS+' left':spent()+'/'+POINTS+' spent'}</b></div><div class="tree" style="--c:${TINT[G.cls]}">${Object.keys(c.paths).map((name,x)=>`<div class="path" style="--c:${TINT[name]}"><div class="pn">${name}</div>${P[x].map((n,i)=>`${i?`<i class="${opens(P[x],i)?'on':''}"></i>`:''}<button data-n="${n[0]}" aria-label="${n[1]}, ${lv(n[0])} of ${n[2]}" class="${lv(n[0])>=n[2]?'full':opens(P[x],i)?'':'shut'}${n[0]==sel?' sel':''}${i==4?' cap':''}"><svg viewBox="0 0 44 44"><path d="${n[4]}"/></svg><em>${lv(n[0])}/${n[2]}</em></button>`).join('')}</div>`).join('')}</div><div class="info"><b>${n[1]}</b> ${n[3]}.</div><button class="go solid" id="ok" ${point&&!ok?'disabled':''}>${!point?'Back':ok?'Learn '+n[1]:full?'Fully learned':'Fill the one above first'}</button>`);
+  show(`<div class="line" style="border:0;padding:0 0 12px"><h2 style="margin:0;font-size:28px;white-space:nowrap;flex:none">${c.n}</h2><b>${point?points()-spent()+'/'+points()+' left':spent()+'/'+points()+' spent'}</b></div><div class="tree" style="--c:${TINT[G.cls]}">${Object.keys(c.paths).map((name,x)=>`<div class="path" style="--c:${TINT[name]}"><div class="pn">${name}</div>${P[x].map((n,i)=>`${i?`<i class="${opens(P[x],i)?'on':''}"></i>`:''}<button data-n="${n[0]}" aria-label="${n[1]}, ${lv(n[0])} of ${n[2]}" class="${lv(n[0])>=n[2]?'full':opens(P[x],i)?'':'shut'}${n[0]==sel?' sel':''}${i==4?' cap':''}"><svg viewBox="0 0 44 44"><path d="${n[4]}"/></svg><em>${lv(n[0])}/${n[2]}</em></button>`).join('')}</div>`).join('')}</div><div class="info"><b>${n[1]}</b> ${n[3]}.</div><button class="go solid" id="ok" ${point&&!ok?'disabled':''}>${!point?'Back':ok?'Learn '+n[1]:full?'Fully learned':'Fill the one above first'}</button>`);
   document.querySelectorAll('.path button').forEach(b=>b.onclick=()=>{sel=b.dataset.n;const y=$('ui').scrollTop,t=shown;paint();shown=t;$('ui').scrollTop=y});
   $('ok').onclick=tap(()=>{if(!point){mode='play';return pause()}G.tr[sel]=lv(sel)+1;G.lastNode=sel;calc();resume()})};paint()}
 function levelUp(){G.queue--;snd('level');const o=options();if(demo)return take(pick(o));
  if(!G.cls&&G.lvl-G.queue>=CLASS_AT)return chooseClass();
- if(G.cls&&spent()<POINTS)return tree(true);
- mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+slots()+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):s.w?'New weapon':'New bonus'}</span></b>${typeof s.d=='function'?s.d(l):s.d}</span></button>`}).join(''));
+ if(G.cls&&spent()<points())return tree(true);
+ mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+slots()+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):s.w?'New weapon':'New bonus'}</span></b>${typeof s.d=='function'?s.d(l):s.d}</span></button>`}).join('')+(G.rolls>0?`<button class="go" id="roll">Reroll (${G.rolls} left)</button>`:''));if(G.rolls>0)$('roll').onclick=tap(()=>{G.rolls--;G.queue++;levelUp()});
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
  const sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
  show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...(G.cls=='line'?[['Damage per shot',fmt(S.main)],['Shots per second',S.rate.toFixed(1)]]:[['Damage per line',fmt(S.ld)],['Volleys per second',S.rate.toFixed(1)],['Lines per volley',S.n]]),...(has('nade')?[['Damage per grenade',fmt(S.nd)]]:[]),...(has('zap')?[['Damage per zap',fmt(S.zd)],['Zap chains to',S.zc+' more']]:[]),...(G.cls=='circle'?[['Aura damage per second',fmt(S.ad*S.rate*1.6)]]:[]),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)]])}${slots()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="sb"></button><button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
  const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();soundButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
- $('res').onclick=tap(resume);if(G.cls)$('tr').onclick=tap(()=>tree(false));$('quit').onclick=tap(()=>{G.used=1;die()})}
+ $('res').onclick=tap(resume);if(G.cls)$('tr').onclick=tap(()=>tree(false));$('quit').onclick=tap(()=>{G.used=G.spare=1;die()})}
 function soundButton(){const b=$('sb'),t=()=>b.textContent='Sound: '+(save.snd?'on':'off');t();b.onclick=()=>{save.snd=!save.snd;store();t();if(save.snd){sndWake();setTimeout(()=>{const d=demo;demo=false;snd('level');demo=d},80)}else AC?.suspend()}}
 function flipButton(then){const b=$('flip');if(!b)return;const t=()=>b.textContent='Steering: '+(save.flip?'reversed':'normal');t();b.onclick=()=>{save.flip=!save.flip;holds.clear();store();t();then?.()}}
+function inkShop(){mode='menu';$('hud').hidden=true;if(!demo)reset(true);
+ const item=k=>{const m=META[k],n=save.up[k],full=maxed(k);return`<button data-u="${k}" class="${full?'full':''}" ${full||save.ink<cost(k)?'disabled':''}><b>${m[0]}${n&&m[4]!=1?' '+n:''}</b>${m[1]}<br><span>${full?(m[4]==1?'Owned':'Full'):cost(k)+' ink'}</span></button>`};
+ const draw=()=>`<div class="line" style="border:0;padding:0"><h2>Ink</h2><h2>${save.ink}</h2></div><p>Upgrades last until the next version of the game.</p>${Object.keys(SHOP).map(h=>`<h3>${h}</h3><div class="shop">${SHOP[h].map(item).join('')}</div>`).join('')}<button class="go solid" id="back" style="margin-top:20px">Back</button>`;
+ const wire=()=>{$('back').onclick=tap(menu);document.querySelectorAll('.shop button').forEach(b=>b.onclick=()=>{const k=b.dataset.u;if(maxed(k)||save.ink<cost(k))return;save.ink-=cost(k);save.up[k]++;store();const d=demo;demo=false;snd('pick');demo=d;const y=$('ui').scrollTop,t=shown;show(draw());shown=t;$('ui').scrollTop=y;wire()})};show(draw());wire()}
 function menu(){if(updated)return location.reload();mode='menu';$('hud').hidden=true;if(!demo)reset(true);
- const shop=()=>Object.keys(META).map(k=>`<button data-u="${k}" ${save.ink<cost(k)?'disabled':''}><b>${META[k][0]} ${save.up[k]||''}</b>${META[k][1]}<br>${cost(k)} ink</button>`).join('');
- show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><button class="go" id="sb"></button><p style="margin:14px 0 10px">Ink: <b id="ink">${save.ink}</b>. Upgrades here are permanent.</p><div class="shop" id="shop">${shop()}</div><p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
+ show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><button class="go" id="sb"></button><button class="go" id="inkB">Spend ink (${save.ink})</button>${fresh?'<p>New version: ink, upgrades and shapes start over. Your leaderboard stays.</p>':''}<p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
  const sh=()=>{const all=foundAll();$('sf').textContent=all?(save.first?'You start each run as '+COLORS[save.first].n+'.':'All 5 found. Tap one to start each run as it.'):`Shapes found: ${Object.keys(save.found).length} of 5`;$('shapes').innerHTML=Object.keys(COLORS).map(c=>all?`<button data-c="${c}" aria-label="Start as ${COLORS[c].n}" aria-pressed="${save.first==c}" style="padding:6px;background:#000;border-color:${save.first==c?'#fff':'transparent'}">${icon(c,1,40)}</button>`:icon(c,save.found[c],40)).join('')};sh();
  $('shapes').onclick=e=>{const b=e.target.closest('button');if(b){save.first=save.first==b.dataset.c?'':b.dataset.c;store();sh()}};
  $('boardB').onclick=tap(board);
  const how=()=>$('how').textContent=!steer()?'Drag anywhere to move. Your circle shoots on its own.':`You never stop moving. Hold the left side to curve ${save.flip?'right':'left'}, the right side to curve ${save.flip?'left':'right'}, both to dash. Shooting is automatic.`;how();flipButton(how);soundButton();
  $('go').onclick=tap(start);
- $('shop').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const k=b.dataset.u;save.ink-=cost(k);save.up[k]++;store();$('ink').textContent=save.ink;$('shop').innerHTML=shop()}}
-function start(){holds.clear();reset(false);$('ui').hidden=true;$('hud').hidden=false;mode='play';last=0}
+ $('inkB').onclick=tap(inkShop)}
+function start(){holds.clear();reset(false);$('ui').hidden=true;$('hud').hidden=false;mode='play';last=0;fresh=false;G.rolls=save.up.roll;if(save.up.head){G.lvl+=save.up.head;G.queue=save.up.head;levelUp()}}
 
 /* ---------- input ---------- */
 cv.addEventListener('pointerdown',e=>{if(steer()){if(mode=='play'){holds.set(e.pointerId,e.clientX<innerWidth/2?-1:1);try{cv.setPointerCapture(e.pointerId)}catch(_){}}return}
@@ -380,7 +394,7 @@ function sides(){if(demo||autoplay){const[x,y]=bot();if(!x&&!y)return[0,0];const
  const f=save.flip?-1:1,h=[...holds.values()];return[h.includes(-f)||keys.a||keys.arrowleft||keys[' '],h.includes(f)||keys.d||keys.arrowright||keys[' ']]}
 function move(dt){G.x+=G.kx*dt;G.y+=G.ky*dt;G.kx*=.9;G.ky*=.9;G.dcd-=dt;G.dash-=dt;
  if(!steer()){const[x,y]=dir();if(Math.hypot(x,y)>.2){const q=Math.atan2(y,x)-G.dir;G.dir+=clamp(Math.atan2(Math.sin(q),Math.cos(q)),-7*dt,7*dt)}G.x+=x*S.spd*dt;G.y+=y*S.spd*dt;return}
- const[l,r]=sides(),both=!!(l&&r);if(both&&!G.both&&G.dcd<=0){G.dash=.26;snd('dash');G.ds=new Set;G.dcd=DASH;G.inv=Math.max(G.inv,.42)}G.both=both;if(l||r)G.used2+=dt;
+ const[l,r]=sides(),both=!!(l&&r);if(both&&!G.both&&G.dcd<=0){G.dash=.26;snd('dash');G.ds=new Set;G.dcd=S.dash;G.inv=Math.max(G.inv,.42)}G.both=both;if(l||r)G.used2+=dt;
  const want=both||G.dash>0?0:(r?1:0)-(l?1:0);G.turn+=(want-G.turn)*Math.min(1,dt*16);G.dir+=G.turn*3.9*Math.sqrt(S.spd/112)*dt;
  const v=G.dash>0?520:S.spd*(G.white>0?1.3:1),c=Math.cos(G.dir),n=Math.sin(G.dir);G.x+=c*v*dt;G.y+=n*v*dt;
  if(G.dash>0)for(const o of[-8,0,8])G.P.push({x:G.x-n*o,y:G.y+c*o,vx:c*160,vy:n*160,t:.22,c:!!G.col.red&&!G.prism})}
@@ -549,7 +563,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  // full spectrum: five arcs light up one by one until the next whiteout
  if(G.prism)Object.keys(COLORS).forEach((c,i)=>{const a=G.orb*.35+i*TAU/5,on=G.white>0?G.white/WHITE.lasts*5>i:(1-G.wcd/WHITE.every)*5>i+1,pa=()=>g.arc(G.x,G.y,54,a+.14,a+TAU/5-.14);if(on)neon(pa,COLORS[c].c,2);else{g.strokeStyle='#555';g.lineWidth=1.5;g.beginPath();pa();g.stroke()}});
  g.fillStyle=g.strokeStyle='#fff'};hero();
- if(steer()){const c=Math.cos(G.dir),n=Math.sin(G.dir);g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();poly({x:G.x+c*(hr+(G.prism?28:9)),y:G.y+n*(hr+(G.prism?28:9))},3,5,G.dir);if(G.dcd<=0)g.fill();else{g.stroke();g.beginPath();g.arc(G.x,G.y,hr+6,G.dir+.5,G.dir+.5+(TAU-1)*(1-G.dcd/DASH));g.stroke()}}
+ if(steer()){const c=Math.cos(G.dir),n=Math.sin(G.dir);g.lineWidth=2;g.strokeStyle='#fff';g.beginPath();poly({x:G.x+c*(hr+(G.prism?28:9)),y:G.y+n*(hr+(G.prism?28:9))},3,5,G.dir);if(G.dcd<=0)g.fill();else{g.stroke();g.beginPath();g.arc(G.x,G.y,hr+6,G.dir+.5,G.dir+.5+(TAU-1)*(1-G.dcd/S.dash));g.stroke()}}
  g.textAlign='center';g.textBaseline='alphabetic';g.lineWidth=3;g.strokeStyle='#000';for(const c of[0,1,2]){g.font=['600 11px','800 17px','800 26px'][c]+' "Azeret Mono",monospace';for(const n of G.N)if(Math.min(2,+n.c)==c){g.strokeText(n.s,n.x,n.y);g.fillText(n.s,n.x,n.y)}}
  g.restore();g.strokeStyle=g.fillStyle='#fff';
  // pointers to loot off screen
