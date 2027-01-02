@@ -158,9 +158,9 @@ const GEAR_ODDS={hex:.05,boss:.25,tiers:{hex:[.62,.27,.09,.02],boss:[.4,.36,.18,
 const SPECIAL_ODDS={boss:.5};
 // Hexagons leave a block of extra experience: how likely each color is, and how much of a level it gives
 const BLOCK={odds:[.55,.28,.13,.04],gives:[.1,.2,.4,1]};
-/* Shrines hold the Plain to Special loot. Stay in the circle to open one. Leave, and after a moment it slowly drains: a full circle takes 40 seconds to empty.
+/* Shrines hold the Plain to Special loot. Stay in the circle to open one. Leave, and after a second it drains fast: a full circle takes 8 seconds to empty.
    Every circle has room for a full loop, since you never stop. */
-const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9],grace:2,fade:40};
+const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9],grace:1,fade:8};
 // Boots: as rare as specials, a little speed each. They stop dropping at the most, since too fast gets hard to steer.
 const BOOTS={speed:.03,most:7,hex:.07,boss:.5,i:'M13 4H26V23L36 29C39 31 40 34 40 38H11V28Z'};
 const SUPER={boss:.55,hp:2.5}; // only bosses can be colored
@@ -198,7 +198,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=35;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+const VER=36;let updated=false,fresh=false; // keep VER equal to the number in sw.js
 if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
