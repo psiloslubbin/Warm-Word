@@ -158,9 +158,9 @@ const GEAR_ODDS={hex:.05,boss:.25,tiers:{hex:[.62,.27,.09,.02],boss:[.4,.36,.18,
 const SPECIAL_ODDS={boss:.5};
 // Hexagons leave a block of extra experience: how likely each color is, and how much of a level it gives
 const BLOCK={odds:[.55,.28,.13,.04],gives:[.1,.2,.4,1]};
-/* Shrines hold the Plain to Special loot. Stay in the circle to open one. Progress never fades.
+/* Shrines hold the Plain to Special loot. Stay in the circle to open one. Leave, and after a moment it slowly drains: a full circle takes 40 seconds to empty.
    Every circle has room for a full loop, since you never stop. */
-const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9]};
+const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9],grace:2,fade:40};
 // Boots: as rare as specials, a little speed each. They stop dropping at the most, since too fast gets hard to steer.
 const BOOTS={speed:.03,most:7,hex:.07,boss:.5,i:'M13 4H26V23L36 29C39 31 40 34 40 38H11V28Z'};
 const SUPER={boss:.55,hp:2.5}; // only bosses can be colored
@@ -198,7 +198,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=34;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+const VER=35;let updated=false,fresh=false; // keep VER equal to the number in sw.js
 if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
@@ -491,7 +491,7 @@ function newShrine(d0,d1){let n=R()-G.luckS,q=0;const o=SHRINE.odds;for(q=3;q>0;
  if(!G.opened&&!G.SH.length)q=0; // the first one is quick, to show how it works
  for(let i=0;i<12;i++){const a=R()*TAU,d=d0+R()*(d1-d0),x=G.x+Math.cos(a)*d,y=G.y+Math.sin(a)*d;if(G.SH.every(h=>Math.hypot(h.x-x,h.y-y)>300)){G.SH.push({x,y,q,p:0,t:0});return}}}
 function shrines(dt){G.luckS=S.luck*.008;G.shT-=dt;if(G.shT<=0){const fresh=G.SH.filter(h=>!h.p&&Math.hypot(h.x-G.x,h.y-G.y)<1200).length;G.shT=fresh<SHRINE.near?SHRINE.every:3;if(fresh<SHRINE.near)newShrine(G.opened||G.SH.length?340:190,G.opened||G.SH.length?640:210)}
- for(const h of G.SH){h.t+=dt;h.in=Math.hypot(h.x-G.x,h.y-G.y)<SHRINE.r[h.q];if(!h.in)continue;const was=h.p*8|0;h.p+=dt/SHRINE.secs[h.q];if(h.p<1){if((h.p*8|0)>was)snd('charge',h.x,h.p*8|0);continue}
+ for(const h of G.SH){h.t+=dt;h.in=Math.hypot(h.x-G.x,h.y-G.y)<SHRINE.r[h.q];if(!h.in){if(h.p>0&&(h.away=(h.away||0)+dt)>SHRINE.grace)h.p=Math.max(0,h.p-dt/SHRINE.fade);continue}h.away=0;const was=h.p*8|0;h.p+=dt/SHRINE.secs[h.q];if(h.p<1){if((h.p*8|0)>was)snd('charge',h.x,h.p*8|0);continue}
   h.done=1;G.opened++;ring(h.x,h.y,190,S.dmg*2);shake=4;G.L.push({x:G.x,y:G.y,q:h.q,t:1})}
  // ones you never touched fade from the map once they are far behind you; started ones wait
  G.SH=G.SH.filter(h=>!h.done&&(h.p>0||Math.hypot(h.x-G.x,h.y-G.y)<1400))}
