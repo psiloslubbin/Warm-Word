@@ -60,6 +60,11 @@ p{margin:0 0 16px}
 .slots svg{display:block;width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:2.5}.slots em{position:absolute;right:-5px;bottom:-6px;background:#000;font-style:normal;font-weight:600;font-size:13px;line-height:1;padding:1px 2px}
 .high #panel{margin:42px auto auto}.high .card{animation:ready .65s both}@keyframes ready{0%,60%{opacity:.4}100%{opacity:1}}
 @media(prefers-reduced-motion:reduce){.high .card{animation:none}}
+/* Animation speed: slow. The screen dims, then the panel rises, then choices arrive one at a time */
+#ui.dim{animation:dim .7s both}#ui.dim #panel{animation:rise .8s .1s both}#ui.bye{animation:bye .45s both;pointer-events:none}
+#ui.slow .card{animation:rise .5s both}#ui.slow .card:nth-of-type(1){animation-delay:.35s}#ui.slow .card:nth-of-type(2){animation-delay:.55s}#ui.slow .card:nth-of-type(3){animation-delay:.75s}
+@keyframes dim{0%{background:rgba(0,0,0,0)}}@keyframes rise{0%{opacity:0;transform:translateY(22px)}}@keyframes bye{100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){@keyframes rise{0%{opacity:0}}}
 .gear{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;border:2px solid var(--c);padding:14px;margin:0 0 14px;box-shadow:0 0 14px color-mix(in srgb,var(--c) 40%,transparent)}.gear svg{width:52px;height:52px;fill:none;stroke:var(--c);stroke-width:2.5}.gear b{display:block;color:var(--c);font-weight:800;font-size:19px;line-height:1.25}.gear small{display:block;font-size:13px}.gear p{margin:6px 0 0;font-size:14px}
 .build{font-size:14px;margin:0 0 18px}
 </style></head><body>
@@ -195,12 +200,12 @@ const CLASSES={
 const TINT={line:'#ff5a3c',Beam:'#ff4f9a',Impact:'#ff8a1f',Precision:'#ffd84a',circle:'#5b7cff',Aura:'#3dffc0',Waves:'#38b6ff',Moons:'#bda6ff'};
 for(const c in CLASSES)CLASSES[c].nodes=Object.values(CLASSES[c].paths).flat();
 /* ---------- save ---------- */
-let save={snd:true,runs:[],ctl:'steer',flip:false,found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{...NOUP}};
+let save={snd:true,runs:[],ctl:'steer',flip:false,anim:'slow',found:{},first:'',spectrum:0,ink:0,best:0,kills:0,up:{...NOUP}};
 try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,up:{...save.up,...s.up}}}catch(e){}
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=41;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+const VER=42;let updated=false,fresh=false; // keep VER equal to the number in sw.js
 if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
@@ -251,7 +256,7 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,by:{},sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',gear:{},boots:0,magT:25,SH:[],shT:0,opened:0,tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:GRAVITY,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,Z:[],zapT:.5,zaps:0,pulses:0,streak:0,leech:0,crowd:0,M:[],echo:0,comet:1,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,by:{},sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',gear:{},boots:0,magT:25,SH:[],shT:0,opened:0,tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:GRAVITY,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,Z:[],zapT:.5,zaps:0,pulses:0,streak:0,leech:0,crowd:0,M:[],echo:0,comet:1,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0,hush:0,wake:0,later:[]};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={lines:1,split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?NOUP:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+l('sharpen')*(l('sharpen')+3))*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
@@ -328,7 +333,7 @@ function drop(x,y,q,col){G.L.push({x,y,q,col,t:0})}
 function ring(x,y,r,d,c,who){G.O.push({x,y,r:0,max:r,d,c,who,seen:new Set})}
 /* ---------- colored enemies fight with the power they drop ---------- */
 // something hurts you: contact, a line, a burst. Returns true if the run is over.
-function ouch(dm){if(G.inv>0)return false;if(G.col.blue&&G.shield<=0){snd('block');G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
+function ouch(dm){if(G.inv>0||G.hush>0||G.wake>0)return false;if(G.col.blue&&G.shield<=0){snd('block');G.shield=8/G.col.blue;G.inv=.6;ring(G.x,G.y,130,S.dmg,COLORS.blue.c);return false}
  G.streak=0;G.hp-=dm*S.armor;G.inv=.45;snd('hurt');shake=7;if(G.sp.staticc)ring(G.x,G.y,170,S.dmg*4);if(G.hp<=0){die();return true}return false}
 // one attack per color. Red's charge lives with the movement code in step().
 function power(e,dt,d,ux,uy){if(e.imm>0)e.imm-=dt;if(e.imm>0||e.stun>0)return;const big=e.rk||e.kind=='boss';
@@ -385,7 +390,7 @@ function gearCard(k,i,head){const g=GEAR[k][i],t=TIER[g[0]];return`<div class="g
 function equip(l){const{k,i}=l.gear,t=GEAR[k][i][0],old=G.gear[k];snd(t>1?'special':'loot');mode='loot';stick=null;
  calc();const a=readout();G.gear[k]={i};calc();const b=readout();if(old)G.gear[k]=old;else delete G.gear[k];calc();const c=Object.keys(b).filter(n=>a[n]!==b[n]);
  show(`${gearCard(k,i,'Weapon drop')}${c.length?`<div class="info" style="min-height:0"><u>${c.map(n=>`<s>${n} <b>${a[n]??0} → ${b[n]}</b></s>`).join('')}</u></div>`:''}${old?gearCard(k,old.i,'Replaces'):''}<button class="go solid" id="eq" style="margin-top:8px">Equip</button><button class="go" id="no">${old?'Keep the old one':'Leave it'}</button>`);
- $('ui').className='high';$('eq').onclick=tap(()=>{G.gear[k]={i};calc();resume()});$('no').onclick=tap(resume)}
+ $('ui').classList.add('high');$('eq').onclick=tap(()=>{G.gear[k]={i};calc();resume()});$('no').onclick=tap(resume)}
 function loot(l){if(l.magnet){pullAll();snd('pulse');snd('loot');ring(G.x,G.y,260,0);return toast('Magnet')}if(l.boots){G.boots++;calc();snd('loot');return toast(`<svg width="24" height="24" viewBox="0 0 44 44" style="vertical-align:-6px;margin-right:8px"><path d="${BOOTS.i}" fill="#fff"/></svg>Boots: +3% speed`)}if(l.gear)return equip(l);if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]&&(k==l.id||SPECIAL[k][2]!==0));
  if(l.q==3&&left.length){const k=l.id&&left.includes(l.id)?l.id:weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;snd('special');
   mode='loot';stick=null;show(`<div class="big">${tagSvg(3,72)}<h2 style="margin-top:16px">${s[0]}</h2><p style="margin:0">${s[1]}</p></div><button class="go solid" id="ok">Take it</button>`);$('ok').onclick=tap(resume);return}
@@ -394,9 +399,16 @@ function loot(l){if(l.magnet){pullAll();snd('pulse');snd('loot');ring(G.x,G.y,26
 function toast(s,c,q){if(demo)return;const e=$('toast');e.innerHTML=(q>=0?tagSvg(q,26):'')+`<span>${s}</span>`;e.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>e.style.opacity=0,2200)}
 
 /* ---------- screens ---------- */
-let shown=0;const tap=f=>()=>{if(performance.now()-shown>(mode=='pick'||mode=='loot'?650:400)){f();snd(mode=='play'||mode=='pick'?'pick':'tap')}};
-function show(h){$('ui').className=mode=='pick'?'high':'';$('panel').innerHTML=h;$('ui').hidden=false;$('ui').scrollTop=0;shown=performance.now()}
-function resume(){$('ui').hidden=true;mode='play';G.inv=Math.max(G.inv,.7);last=0;if(G.queue)levelUp()}
+let shown=0;const tap=f=>()=>{if(performance.now()-shown>(mode=='pick'||mode=='loot'?(slow()?1150:650):400)){f();snd(mode=='play'||mode=='pick'?'pick':'tap')}};
+// Animation speed. Slow: time winds down before a choice opens (G.hush) and back up after it closes (G.wake), and nothing can hurt you in between.
+const HUSH=1,WAKE=1.2,slow=()=>save.anim!='fast'&&!demo;let byeT;
+function show(h){const u=$('ui'),s=slow()&&(mode=='pick'||mode=='loot');clearTimeout(byeT);u.className=(mode=='pick'?'high':'')+(s?' slow'+(u.hidden||u.classList.contains('bye')?' dim':''):'');$('panel').innerHTML=h;u.hidden=false;u.scrollTop=0;shown=performance.now()}
+function resume(){const u=$('ui');mode='play';G.inv=Math.max(G.inv,.7);last=0;G.hush=G.wake=0;
+ while(G.later.length){loot(G.later.shift());if(mode!='play')return}
+ if(G.queue)return levelUp();
+ if(slow()){G.wake=WAKE;u.className='bye';clearTimeout(byeT);byeT=setTimeout(()=>{u.hidden=true;u.className=''},450)}else u.hidden=true}
+// will this drop open a screen, or just show a message?
+const opens1=l=>!!(l.gear||l.col||l.q==3&&Object.keys(SPECIAL).some(k=>!G.sp[k]&&(k==l.id||SPECIAL[k][2]!==0)));
 const AURA='M4 22a18 18 0 1 0 36 0a18 18 0 1 0-36 0M15 22a7 7 0 1 0 14 0a7 7 0 1 0-14 0';
 const hits=()=>[['lines',SKILLS.lines.i,G.cls=='line'?S.main:S.ld],...['nade','zap','orbit','pulse'].filter(has).map(k=>[k,SKILLS[k].i,{nade:S.nd,zap:S.zd,orbit:S.od,pulse:S.pd}[k]]),...(G.cls=='circle'?[['aura',AURA,S.ad]]:[])];
 let hudWas='',hudNum={};
@@ -434,28 +446,29 @@ function tree(point){mode=point?'pick':'pause';stick=null;const c=CLASSES[G.cls]
   show(`<div class="line" style="border:0;padding:0 0 12px"><h2 style="margin:0;font-size:28px;white-space:nowrap;flex:none">${c.n}</h2><b>${point?points()-spent()+'/'+points()+' left':spent()+'/'+points()+' spent'}</b></div><div class="tree" style="--c:${TINT[G.cls]}">${Object.keys(c.paths).map((name,x)=>`<div class="path" style="--c:${TINT[name]}"><div class="pn">${name}</div>${P[x].map((n,i)=>`${i?`<i class="${opens(P[x],i)?'on':''}"></i>`:''}<button data-n="${n[0]}" aria-label="${n[1]}, ${lv(n[0])} of ${n[2]}" class="${lv(n[0])>=n[2]?'full':opens(P[x],i)?'':'shut'}${n[0]==sel?' sel':''}${i==4?' cap':''}"><svg viewBox="0 0 44 44"><path d="${n[4]}"/></svg><em>${lv(n[0])}/${n[2]}</em></button>`).join('')}</div>`).join('')}</div><div class="info"><b>${n[1]}</b> ${n[3]}.${lv(sel)<n[2]?gains(G.tr,sel):''}</div><button class="go solid" id="ok" ${point&&!ok?'disabled':''}>${!point?'Back':ok?'Learn '+n[1]:full?'Fully learned':'Fill the one above first'}</button>`);
   document.querySelectorAll('.path button').forEach(b=>b.onclick=()=>{sel=b.dataset.n;const y=$('ui').scrollTop,t=shown;paint();shown=t;$('ui').scrollTop=y});
   $('ok').onclick=tap(()=>{if(!point){mode='play';return pause()}G.tr[sel]=lv(sel)+1;G.lastNode=sel;calc();resume()})};paint()}
-function levelUp(){G.queue--;snd('level');const o=options();if(demo)return take(pick(o));
+function levelUp(){G.queue--;if(G.rung)G.rung=0;else snd('level');const o=options();if(demo)return take(pick(o));
  if(!G.cls&&G.lvl-G.queue>=CLASS_AT)return chooseClass();
  if(G.cls&&spent()<points())return tree(true);
  mode='pick';stick=null;show(`<h2>Level ${G.lvl-G.queue}</h2>`+slots()+o.map(k=>{const s=SKILLS[k],l=G.sk[k]||0;return`<button class="card" data-k="${k}"><svg viewBox="0 0 44 44"><path d="${s.i}"/></svg><span><b>${s.n}<span>${l?l+' → '+(l+1):s.w?'New weapon':'New bonus'}</span></b>${typeof s.d=='function'?s.d(l):s.d}${gains(G.sk,k)}</span></button>`}).join('')+(G.rolls>0?`<button class="go" id="roll">Reroll (${G.rolls} left)</button>`:''));if(G.rolls>0)$('roll').onclick=tap(()=>{G.rolls--;G.queue++;levelUp()});
  document.querySelectorAll('.card').forEach(b=>b.onclick=tap(()=>{take(b.dataset.k);resume()}))}
 function pause(){if(mode!='play')return;mode='pause';stick=null;
  const sp=Object.keys(G.sp).map(k=>SPECIAL[k][0]).join(', ');
- show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...Object.entries(readout()).filter(([k])=>/damage$|^Shots|^Lines|^Chains/.test(k)&&k!='Crit damage'),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)],...(G.boots?[['Boots',G.boots+', +'+Math.round(G.boots*BOOTS.speed*100)+'% speed']]:[])])}${slots()}${Object.keys(G.gear).map(k=>gearCard(k,G.gear[k].i,'Equipped')).join('')}${shares()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="sb"></button><button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
- const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();soundButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
+ show(`<h2>Paused</h2><button class="go solid" id="res">Resume</button>${rows([...Object.entries(readout()).filter(([k])=>/damage$|^Shots|^Lines|^Chains/.test(k)&&k!='Crit damage'),['Crit',Math.round(S.crit*100)+'% for x'+S.critd.toFixed(1)],...(S.crit>1?[['Triple crit',Math.min(100,Math.round(S.crit*100-100))+'% for x'+(S.critd*3).toFixed(1)]]:[]),['Health',Math.ceil(G.hp)+' / '+Math.round(S.hp)],...(G.boots?[['Boots',G.boots+', +'+Math.round(G.boots*BOOTS.speed*100)+'% speed']]:[])])}${slots()}${Object.keys(G.gear).map(k=>gearCard(k,G.gear[k].i,'Equipped')).join('')}${shares()}<div class="line build"><span>Special loot</span><b>${sp||'None yet'}</b></div>${Object.keys(G.col).length?`<div class="line build"><span>Shapes</span><span>${Object.keys(G.col).map(c=>icon(c,1,26)+(G.col[c]>1?' x'+G.col[c]:'')).join(' ')}</span></div>`:''}${G.cls?'<button class="go" id="tr" style="border-color:'+TINT[G.cls]+'">Skill tree</button>':''}<button class="go" id="sb"></button><button class="go" id="an"></button><button class="go" id="ctl"></button><button class="go" id="flip"></button><button class="go" id="quit">End run</button>`);
+ const cl=()=>$('ctl').textContent=steer()?'Controls: two thumbs':'Controls: drag',fl=()=>$('flip').hidden=!steer();cl();fl();flipButton();soundButton();animButton();$('ctl').onclick=()=>{save.ctl=steer()?'drag':'steer';holds.clear();store();cl();fl()};
  $('res').onclick=tap(resume);if(G.cls)$('tr').onclick=tap(()=>tree(false));$('quit').onclick=tap(()=>{G.used=G.spare=1;die()})}
 function soundButton(){const b=$('sb'),t=()=>b.textContent='Sound: '+(save.snd?'on':'off');t();b.onclick=()=>{save.snd=!save.snd;store();t();if(save.snd){sndWake();setTimeout(()=>{const d=demo;demo=false;snd('level');demo=d},80)}else AC?.suspend()}}
+function animButton(){const b=$('an'),t=()=>b.textContent='Animation speed: '+(save.anim=='fast'?'fast':'slow');t();b.onclick=()=>{save.anim=save.anim=='fast'?'slow':'fast';store();t()}}
 function flipButton(then){const b=$('flip');if(!b)return;const t=()=>b.textContent='Steering: '+(save.flip?'reversed':'normal');t();b.onclick=()=>{save.flip=!save.flip;holds.clear();store();t();then?.()}}
 function inkShop(){mode='menu';$('hud').hidden=true;if(!demo)reset(true);
  const item=k=>{const m=META[k],n=save.up[k],full=maxed(k);return`<button data-u="${k}" class="${full?'full':''}" ${full||save.ink<cost(k)?'disabled':''}><b>${m[0]}${n&&m[4]!=1?' '+n:''}</b>${m[1]}<br><span>${full?(m[4]==1?'Owned':'Full'):cost(k)+' ink'}</span></button>`};
  const draw=()=>`<div class="line" style="border:0;padding:0"><h2>Ink</h2><h2>${save.ink}</h2></div><p>Upgrades last until the next version of the game.</p>${Object.keys(SHOP).map(h=>`<h3>${h}</h3><div class="shop">${SHOP[h].map(item).join('')}</div>`).join('')}<button class="go solid" id="back" style="margin-top:20px">Back</button>`;
  const wire=()=>{$('back').onclick=tap(menu);document.querySelectorAll('.shop button').forEach(b=>b.onclick=()=>{const k=b.dataset.u;if(maxed(k)||save.ink<cost(k))return;save.ink-=cost(k);save.up[k]++;store();const d=demo;demo=false;snd('pick');demo=d;const y=$('ui').scrollTop,t=shown;show(draw());shown=t;$('ui').scrollTop=y;wire()})};show(draw());wire()}
 function menu(){if(updated)return location.reload();mode='menu';$('hud').hidden=true;if(!demo)reset(true);
- show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><button class="go" id="sb"></button><button class="go" id="inkB">Spend ink (${save.ink})</button>${fresh?'<p>New version: ink, upgrades and shapes start over. Your leaderboard stays.</p>':''}<p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
+ show(`<svg width="104" height="76" viewBox="0 0 104 76" style="overflow:visible" fill="none" stroke="#fff" stroke-width="6" aria-hidden="true">${['M16 6V70','M38 6V70','M60 6V70','M82 6V70','M2 60L100 16'].map((d,i)=>{const c=Object.values(COLORS)[i].c;return`<path d="${d}" ${save.spectrum?`style="stroke:${c};filter:drop-shadow(0 0 4px ${c})"`:''}/>`}).join('')}</svg><h1>Tally</h1><p><span id="how"></span>${save.best?` Best run ${clock(save.best)}.`:''}</p><button class="go solid" id="go">Play</button>${steer()?'<button class="go" id="flip"></button>':''}<button class="go" id="boardB">Leaderboard</button><button class="go" id="sb"></button><button class="go" id="an"></button><button class="go" id="inkB">Spend ink (${save.ink})</button>${fresh?'<p>New version: ink, upgrades and shapes start over. Your leaderboard stays.</p>':''}<p style="margin:20px 0 8px" id="sf"></p><div id="shapes" style="display:flex;justify-content:space-between"></div><p style="margin:22px 0 0;font-size:13px">Version ${VER}</p>`);
  const sh=()=>{const all=foundAll();$('sf').textContent=all?(save.first?'You start each run as '+COLORS[save.first].n+'.':'All 5 found. Tap one to start each run as it.'):`Shapes found: ${Object.keys(save.found).length} of 5`;$('shapes').innerHTML=Object.keys(COLORS).map(c=>all?`<button data-c="${c}" aria-label="Start as ${COLORS[c].n}" aria-pressed="${save.first==c}" style="padding:6px;background:#000;border-color:${save.first==c?'#fff':'transparent'}">${icon(c,1,40)}</button>`:icon(c,save.found[c],40)).join('')};sh();
  $('shapes').onclick=e=>{const b=e.target.closest('button');if(b){save.first=save.first==b.dataset.c?'':b.dataset.c;store();sh()}};
  $('boardB').onclick=tap(board);
- const how=()=>$('how').textContent=!steer()?'Drag anywhere to move. Your circle shoots on its own.':`You never stop moving. Hold the left side to curve ${save.flip?'right':'left'}, the right side to curve ${save.flip?'left':'right'}, both to dash. Shooting is automatic.`;how();flipButton(how);soundButton();
+ const how=()=>$('how').textContent=!steer()?'Drag anywhere to move. Your circle shoots on its own.':`You never stop moving. Hold the left side to curve ${save.flip?'right':'left'}, the right side to curve ${save.flip?'left':'right'}, both to dash. Shooting is automatic.`;how();flipButton(how);soundButton();animButton();
  $('go').onclick=tap(start);
  $('inkB').onclick=tap(inkShop)}
 function start(){holds.clear();reset(false);$('ui').hidden=true;$('hud').hidden=false;mode='play';last=0;fresh=false;G.rolls=save.up.roll;if(save.up.head){G.lvl+=save.up.head;G.queue=save.up.head;levelUp()}}
@@ -589,6 +602,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  G.B=G.B.filter(b=>b.life>0);G.X=G.X.filter(x=>!x.dead);G.L=G.L.filter(x=>!x.dead);G.O=G.O.filter(o=>o.r<o.max);
  for(const p of G.P){p.x+=p.vx*dt;p.y+=p.vy*dt;p.t-=dt}G.P=G.P.filter(p=>p.t>0);for(const n of G.N){n.y-=26*dt;n.t-=dt}G.N=G.N.filter(n=>n.t>0);
  while(G.xp>=need(G.lvl)){G.xp-=need(G.lvl);G.lvl++;G.queue++}
+ if(slow()){if(got){if(opens1(got)&&!got.magnet&&!got.boots)G.later.push(got);else loot(got)}if(mode=='play'&&(G.queue||G.later.length)&&!G.hush){G.hush=HUSH;G.wake=0;if(G.queue&&!G.later.length){snd('level');G.rung=1}}return}
  if(got)loot(got);if(G.queue&&(mode=='play'||demo))levelUp()}
 
 /* ---------- drawing ---------- */
@@ -681,7 +695,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  g.strokeStyle='#fff';const F=G.form,ha=G.dir,many=Object.keys(G.col).length>1,hr=many?34:F?15:11;
  const hero=()=>{
  if(G.col.blue&&G.shield<=0){g.strokeStyle='#fff';g.lineWidth=1.5;g.beginPath();g.arc(G.x,G.y,many?47:30,0,TAU);g.stroke()}
- if(G.inv<=0||calm||G.dash>0||G.white>0||(G.inv*14|0)%2==0){const cs=Math.cos(ha),sn=Math.sin(ha);
+ if(G.inv<=0||calm||G.hush>0||G.wake>0||mode=='pick'||mode=='loot'||G.dash>0||G.white>0||(G.inv*14|0)%2==0){const cs=Math.cos(ha),sn=Math.sin(ha);
   for(const p of many?parts(G.col):[{c:F,f:0,s:0,r:F?15:11,a:0,core:1}]){let f=p.f,q=p.s; // a new piece flies in and locks on
    if(G.join&&!p.core&&(G.join.all||p.c==G.join.c)){const k=1+9*(G.join.t/.6)**2;f*=k;q*=k}
    const x=G.x+cs*f-sn*q,y=G.y+sn*f+cs*q,pa=()=>heroPath(p.c,x,y,p.r,ha+p.a);g.fillStyle='#000';g.beginPath();pa();g.fill();
@@ -700,6 +714,8 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  if(steer()&&!demo){let[l,q]=sides();if(save.flip)[l,q]=[q,l];g.fillStyle='#fff';if(l)g.fillRect(0,H-5,W/2-4,5);if(q)g.fillRect(W/2+4,H-5,W/2-4,5);
   if(mode=='play'&&G.used2<2&&G.t<14){g.font='600 14px "Azeret Mono",monospace';g.textAlign='center';g.fillText('Hold a side to turn',W/2,H-108);g.fillText('Both: dash',W/2,H-84)}
   if(mode=='play'){turnArrow(44,H-96,save.flip?1:-1,l);turnArrow(W-44,H-96,save.flip?-1:1,q)}}
+ if(G.hush>0){const k=1-G.hush/HUSH,a=Math.min(1,k*3);g.globalAlpha=a*(1-k*.5);g.lineWidth=2.5;if(!calm){g.beginPath();g.arc(W/2,H/2,20+120*(1-(1-k)**3),0,TAU);g.stroke()}
+  if(G.queue&&!G.later.length){g.globalAlpha=a;g.font='800 30px "Azeret Mono",monospace';g.textAlign='center';g.textBaseline='alphabetic';g.strokeStyle='#000';g.lineWidth=7;g.lineJoin='round';const s='Level '+(G.lvl-G.queue+1),y=H/2-62-10*a;g.strokeText(s,W/2,y);g.fillText(s,W/2,y);g.strokeStyle='#fff'}g.globalAlpha=1}
  if(stick){g.lineWidth=1.2;g.beginPath();g.arc(stick.x/Z,stick.y/Z,52/Z,0,TAU);g.stroke();g.beginPath();g.arc((stick.x+stick.dx*52)/Z,(stick.y+stick.dy*52)/Z,14/Z,0,TAU);g.fill()}
  if(G.rk?.zero){const e=G.rk,y=$('row').getBoundingClientRect().bottom/Z+9,w=(W-32-8-52/Z)/3;for(let i=0;i<3;i++){const x=16+i*(w+4),k=3-i<e.zero?0:3-i==e.zero?clamp(e.hp/e.max,0,1):1;g.fillStyle='#333';g.fillRect(x,y,w,6);g.fillStyle='#fff';g.fillRect(x,y,w*k,6)}}
  else if(G.rk){const e=G.rk,y=$('row').getBoundingClientRect().bottom/Z+9,w=(W-32-16-52/Z)/5;for(let i=0;i<5;i++){const x=16+i*(w+4),live=5-i>=e.rk,now=5-i==e.rk;g.fillStyle='#333';g.fillRect(x,y,w,6);if(live){g.fillStyle=now?C(COLORS[e.col].c):'#fff';g.fillRect(x,y,now?w*clamp(e.hp/e.max,0,1):w,6)}}g.fillStyle='#fff'}
@@ -707,7 +723,9 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  $('hud').style.mixBlendMode=G.wr>H/2-60?'difference':'';
  if(!demo){$('xp').style.width=100*G.xp/need(G.lvl)+'%';$('lv').textContent='Lv '+G.lvl;$('tm').textContent=clock(G.t);$('kl').textContent=fmt(G.kills)+(G.kills==1?' kill':' kills');hudHits()}}
 let last=0;
-function frame(n){const dt=last?Math.min(.034,(n-last)/1000):0;last=n;shake=Math.max(0,shake-40*dt);if((mode=='play'||mode=='menu')&&dt)step(dt);draw();requestAnimationFrame(frame)}
+function pace(dt){if(mode!='play')return 1;if(G.hush>0){G.hush-=dt;if(G.hush<=0){G.hush=0;resume();return 0}return Math.max(.02,(G.hush/HUSH)**2)}
+ if(G.wake>0){G.wake-=dt;return G.wake>0?.06+.94*(1-G.wake/WAKE)**2:1}return 1}
+function frame(n){const dt=last?Math.min(.034,(n-last)/1000):0;last=n;shake=Math.max(0,shake-40*dt);if((mode=='play'||mode=='menu')&&dt){const k=pace(dt);if(k)step(dt*k)}draw();requestAnimationFrame(frame)}
 reset(true);menu();requestAnimationFrame(frame);
 // installed copy: a new version loads by itself, but never in the middle of a run
 const sw=navigator.serviceWorker;

@@ -14,6 +14,7 @@ A black and white survivors-style game for phones, separate from Warm Word: http
 - Colored enemies take the shape they drop and have exactly one attack (`power`): red charges, blue sends a square shockwave, yellow fires five lines, green drains you while linked, violet opens a rift. The Reckoning (`RECK`) is a one-time super boss at level 55 with five lives, one per color.
 - Zero (`ZERO`) is a one-time, colorless boss at level 100 with three lives. It alone drops Carry the One.
 - From level 80 (`HARD_AT`) each level makes enemies tougher, faster, more numerous and harder-hitting (`HARD`).
+- Animation speed (`save.anim`) is slow by default, for new players: time winds down before a choice opens (`G.hush`), choices arrive one by one, and time winds back up after (`G.wake`). Nothing can hurt you in between. Drops picked up meanwhile wait in `G.later`. Fast skips all of it.
 - The leaderboard is the player's own ten longest runs, in `save.runs` on the device. A shared one (Firebase Realtime Database) is planned but not set up.
 - Sounds are made in code (`SOUNDS`): soft taps, glass and breath on one five-note scale. Keep new ones quiet, round and in that scale. Saved as `snd`.
 - There is also a Claude artifact called Tally. It is the same game without the install parts (manifest, icons, service worker, version line) and with its font from Google Fonts.
