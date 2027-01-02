@@ -93,7 +93,6 @@ const SKILLS={
  orbit:{w:1,n:'Orbit',max:99,d:l=>l<6?'+1 dot circling you':'Dots hit 20% harder',i:'M6 22a16 16 0 1 0 32 0a16 16 0 1 0-32 0M19 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M19 22h6'},
  pulse:{w:1,n:'Pulse',max:99,d:l=>l?'A stronger pulse'+(l<5?' that reaches further':''):'A ring pushes and hurts what is near',i:'M19 22a3 3 0 1 0 6 0a3 3 0 1 0-6 0M11 22a11 11 0 1 0 22 0a11 11 0 1 0-22 0M3 22a19 19 0 1 0 38 0a19 19 0 1 0-38 0'},
  crit:{n:'Keen',max:6,d:'+6% critical chance. Past 100%, crits can hit for triple',i:'M22 2L26 18L42 22L26 26L22 42L18 26L2 22L18 18Z'},
- magnet:{n:'Magnet',max:3,d:'Pickup range +50%',i:'M8 4V22a14 14 0 0 0 28 0V4M4 10H12M32 10H40'},
  vigor:{n:'Vigor',max:99,d:'+20 max health, heal 40',i:'M22 6V38M6 22H38'}};
 const TIERS=['Plain','Fine','Rare'],TM=[1,2,4];
 const ITEMS=[['Nib','dmg',.08,'damage'],['Spring','rate',.05,'fire rate'],['Needle','crit',.02,'crit chance'],['Barb','critd',.1,'crit damage'],['Casing','hp',10,'max health'],['Lens','xp',.06,'experience'],['Thread','regen',.3,'health per second']];
@@ -106,7 +105,7 @@ const SPECIAL={ // name, text, how likely (1 if missing, 0 = never at random)
  draft:['Second Draft','The next time you would die, come back at half health.'],
  dinner:['Dinner Time','Lines are twice as long. After its last pierce, each line forks into three at full damage. Then each of those forks again.',.25],
  compound:['Compound','+1% damage for every 25 kills. No limit.'],
- gravity:['Gravity','Every 10 seconds, all experience flies to you.'],
+ gravity:['Gravity','Every 15 seconds, all experience flies to you.'],
  staticc:['Static','Getting hit releases a huge ring.']};
 // The only color in the game: rare supers carry one, and drop the shape that turns you into it
 const COLORS={
@@ -162,6 +161,8 @@ const BLOCK={odds:[.55,.28,.13,.04],gives:[.1,.2,.4,1]};
 /* Shrines hold the Plain to Special loot. Stay in the circle to open one. Leave, and after a second it drains fast: a full circle takes 8 seconds to empty.
    Every circle has room for a full loop, since you never stop. */
 const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9],grace:1,fade:8};
+// Magnets: any kill can drop one, but never two close together. Touch it and all experience on the map flies to you.
+const GRAVITY=15,MAGNET={chance:.006,gap:40,i:'M10 4V22a12 12 0 0 0 24 0V4'},pullAll=()=>G.X.forEach(x=>x.f=Math.max(x.f,1));
 // Boots: as rare as specials, a little speed each. They stop dropping at the most, since too fast gets hard to steer.
 const BOOTS={speed:.03,most:7,hex:.07,boss:.5,i:'M13 4H26V23L36 29C39 31 40 34 40 38H11V28Z'};
 const SUPER={boss:.55,hp:2.5}; // only bosses can be colored
@@ -199,7 +200,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=37;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+const VER=38;let updated=false,fresh=false; // keep VER equal to the number in sw.js
 if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
@@ -250,12 +251,12 @@ addEventListener('resize',resize);resize();
 const foundAll=()=>Object.keys(COLORS).every(c=>save.found[c]);
 const WHITE={every:30,lasts:6};
 function reset(isDemo){demo=isDemo;
- G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,by:{},sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',gear:{},boots:0,SH:[],shT:0,opened:0,tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:10,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,Z:[],zapT:.5,zaps:0,pulses:0,streak:0,leech:0,crowd:0,M:[],echo:0,comet:1,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
+ G={t:0,x:0,y:0,hp:100,inv:0,lvl:1,xp:0,kills:0,dealt:0,by:{},sk:{lines:1},it:{},sp:{},col:{},form:null,shield:0,rift:3,V:null,ds:new Set,join:null,prism:0,cls:'',gear:{},boots:0,magT:25,SH:[],shT:0,opened:0,tr:{},lastNode:'',beam:null,surge:1,shots:0,tick:0,wave:1,fed:0,wcd:0,white:0,wr:0,log:[],E:[],B:[],X:[],L:[],P:[],N:[],O:[],fire:0,vol:0,pulse:2,grav:GRAVITY,orb:0,face:0,dir:-Math.PI/2,turn:0,dash:0,dcd:0,both:false,used2:0,spawn:0,elite:18,boss:120,bossN:0,queue:0,Q:[],F:[],W:[],G:[],nadeT:1,Z:[],zapT:.5,zaps:0,pulses:0,streak:0,leech:0,crowd:0,M:[],echo:0,comet:1,kx:0,ky:0,rk:null,rkDone:0,zDone:0,dark:0};
  if(!isDemo&&save.first&&foundAll()){G.col[save.first]=1;G.form=save.first}calc();G.hp=S.hp;if(isDemo){G.sk={lines:1,split:2,rapid:2,orbit:2};calc();G.t=50}}
 function calc(){const T=n=>G.tr[n]||0,k=G.sk,i=G.it,u=demo?NOUP:save.up,l=n=>k[n]||0,b=n=>i[n]||0;
  S={dmg:(10+l('sharpen')*(l('sharpen')+3))*(1+b('dmg'))*(1+.1*u.dmg)*(1+.6*(G.col.red||0))*(G.sp.carry?2:1)*(G.sp.compound?1+Math.floor(G.kills/25)/100:1),
  rate:2.2*1.18**l('rapid')*(1+b('rate'))*(1+.04*u.rate),n:1+l('split'),pierce:l('pierce'),len:G.sp.dinner?44:22,bounce:l('bounce'),burst:.15*l('burst'),
- orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit')+.02*u.crit,critd:2+b('critd'),spd:112*(1+BOOTS.speed*G.boots),mag:62*1.5**l('magnet')*(1+.12*u.mag),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp')+.05*u.xp,regen:b('regen')+.2*u.regen,luck:u.luck,armor:1-.04*u.arm,dash:DASH*.94**u.dash};
+ orbit:l('orbit'),pulse:l('pulse'),crit:.05+.06*l('crit')+b('crit')+.02*u.crit,critd:2+b('critd'),spd:112*(1+BOOTS.speed*G.boots),mag:62*(1+.12*u.mag),hp:100+20*l('vigor')+b('hp')+10*u.hp,xp:1+b('xp')+.05*u.xp,regen:b('regen')+.2*u.regen,luck:u.luck,armor:1-.04*u.arm,dash:DASH*.94**u.dash};
  const gr=k=>G.gear[k]?GEAR[k][G.gear[k].i][3]:{},gl=gr('lines'),gn=gr('nade'),gz=gr('zap'),go=gr('orbit'),gp=gr('pulse');S.g={lines:gl,nade:gn,zap:gz,orbit:go,pulse:gp};S.at=S.rate*1.6;
  for(const m of[gl,gn,gz,go,gp]){S.spd*=m.spd||1;S.hp*=m.hp||1;if(m.grow)m.d=1+m.grow*G.lvl}
  const baseN=S.n;S.n+=(gl.n||0)*(G.cls=='line'?.4:1);S.lb=S.bounce+(gl.bounce||0);S.pierce+=gl.pierce||0;S.rate*=gl.v||1;S.armor*=gl.frail||1;S.reach=gl.s||1;S.oR=64*(go.far||1);
@@ -317,6 +318,7 @@ function kill(e,small){G.kills++;snd(e.r>20?'big':'kill',e.x,e.r);if(e.col&&!e.r
  if(!small&&R()<S.burst){const o=R()*TAU;for(let i=0;i<5;i++)line(e.x,e.y,o+i*TAU/5,{life:.35,dmg:S.dmg*.6,p:0,b:0,small:1,fk:false,seen:new Set([e])})}
  if(e.rk)reckoned(e);if(e.zero)zeroed(e);
  if(e.kind=='boss'){drop(e.x,e.y,R()<SPECIAL_ODDS.boss?3:2);drop(e.x+24,e.y,2);G.E.forEach(o=>{if(o.hp>0&&o.kind!='boss'&&(o.hp-=o.max*.7)<=0)kill(o,1)});ring(e.x,e.y,320,0);shake=12}
+ if(!demo&&G.magT<=0&&R()<MAGNET.chance){G.magT=MAGNET.gap;G.L.push({x:e.x,y:e.y,magnet:1,t:0})}
  if(!demo&&BOOTS[e.kind]&&R()<BOOTS[e.kind]&&G.boots+G.L.filter(l=>l.boots).length<BOOTS.most)G.L.push({x:e.x-30,y:e.y-22,boots:1,t:0});
  if(!e.rk&&!e.zero&&GEAR_ODDS[e.kind]&&R()<GEAR_ODDS[e.kind]*(1+S.luck*.05))gearDrop(e.x+10,e.y-26,GEAR_ODDS.tiers[e.kind]);
  if(e.kind=='hex'){shake=6;let n=R()-S.luck*.005,q=3;for(;q>0;q--){if(n<BLOCK.odds[q])break;n-=BLOCK.odds[q]}G.X.push({x:e.x+(R()-.5)*20,y:e.y+16,v:0,f:0,b:q+1,t:0})}}
@@ -384,7 +386,7 @@ function equip(l){const{k,i}=l.gear,t=GEAR[k][i][0],old=G.gear[k];snd(t>1?'speci
  calc();const a=readout();G.gear[k]={i};calc();const b=readout();if(old)G.gear[k]=old;else delete G.gear[k];calc();const c=Object.keys(b).filter(n=>a[n]!==b[n]);
  show(`${gearCard(k,i,'Weapon drop')}${c.length?`<div class="info" style="min-height:0"><u>${c.map(n=>`<s>${n} <b>${a[n]??0} → ${b[n]}</b></s>`).join('')}</u></div>`:''}${old?gearCard(k,old.i,'Replaces'):''}<button class="go solid" id="eq" style="margin-top:8px">Equip</button><button class="go" id="no">${old?'Keep the old one':'Leave it'}</button>`);
  $('ui').className='high';$('eq').onclick=tap(()=>{G.gear[k]={i};calc();resume()});$('no').onclick=tap(resume)}
-function loot(l){if(l.boots){G.boots++;calc();snd('loot');return toast(`<svg width="24" height="24" viewBox="0 0 44 44" style="vertical-align:-6px;margin-right:8px"><path d="${BOOTS.i}" fill="#fff"/></svg>Boots: +3% speed`)}if(l.gear)return equip(l);if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]&&(k==l.id||SPECIAL[k][2]!==0));
+function loot(l){if(l.magnet){pullAll();snd('pulse');snd('loot');ring(G.x,G.y,260,0);return toast('Magnet')}if(l.boots){G.boots++;calc();snd('loot');return toast(`<svg width="24" height="24" viewBox="0 0 44 44" style="vertical-align:-6px;margin-right:8px"><path d="${BOOTS.i}" fill="#fff"/></svg>Boots: +3% speed`)}if(l.gear)return equip(l);if(l.col)return become(l.col);let left=Object.keys(SPECIAL).filter(k=>!G.sp[k]&&(k==l.id||SPECIAL[k][2]!==0));
  if(l.q==3&&left.length){const k=l.id&&left.includes(l.id)?l.id:weighted(left),s=SPECIAL[k];G.sp[k]=1;calc();if(demo)return;snd('special');
   mode='loot';stick=null;show(`<div class="big">${tagSvg(3,72)}<h2 style="margin-top:16px">${s[0]}</h2><p style="margin:0">${s[1]}</p></div><button class="go solid" id="ok">Take it</button>`);$('ok').onclick=tap(resume);return}
  snd('loot');const q=Math.min(l.q,2),t=pick(ITEMS),v=t[2]*TM[q]*(.8+R()*.4)*(l.q==3?2:1);G.it[t[1]]=(G.it[t[1]]||0)+v;calc();if(t[1]=='hp')G.hp+=v;
@@ -511,7 +513,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  if(G.prism){if(G.white>0){G.white-=dt;G.inv=Math.max(G.inv,.5);if(G.white<=0)G.wcd=WHITE.every}else if((G.wcd-=dt)<=0){G.white=WHITE.lasts;snd('white');shake=10}}
  G.wr=clamp(G.wr+(G.white>0?1:-1)*dt*full*3,0,full);
  move(dt);if(S.regen)G.hp=Math.min(S.hp,G.hp+S.regen*dt);
- if(!demo)shrines(dt);
+ G.magT-=dt;if(!demo)shrines(dt);
  // spawns
  if(!demo&&!G.rkDone&&G.lvl>=RECK.level)reckoning();else if(!demo&&!G.zDone&&!G.rk&&G.lvl>=ZERO.level)zeroComes();
  G.dark=clamp(G.dark+(G.rk&&G.rk.zero==3&&G.white<=0?1:-2)*dt,0,1);
@@ -575,7 +577,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
   if(n.hop>0){const far=G.E.filter(e=>{const d=Math.hypot(e.x-n.tx,e.y-n.ty);return e.hp>0&&d>S.nr*.7&&d<230});if(far.length){const e=pick(far);lob(n.tx,n.ty,e.x,e.y,n.d*.7,n.hop-1)}}}}G.G=G.G.filter(n=>n.t<1);
  for(const o of G.O){o.r+=420*dt;if(o.d)for(const e of G.E){const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;if(d<Math.min(o.r,o.max)+e.r&&!o.seen.has(e)){o.seen.add(e);const kb=(o.pull?-1900:2600)/e.r;e.kx+=dx/d*kb;e.ky+=dy/d*kb;if(o.stun&&e.kind!='boss')e.stun=Math.max(e.stun||0,o.stun);if(o.src=='wave'&&G.tr.stun)e.stun=e.kind=='boss'?.3:1;hurt(e,o.d,0,o.src,o.src||o.who)}}}
  // pickups
- if(G.sp.gravity&&(G.grav-=dt)<0){G.grav=10;G.X.forEach(x=>x.f=Math.max(x.f,1))}
+ if(G.sp.gravity&&(G.grav-=dt)<0){G.grav=GRAVITY;pullAll()}
  for(const x of G.X){const dx=G.x-x.x,dy=G.y-x.y,d=Math.hypot(dx,dy)||1;if(d<S.mag)x.f=Math.max(x.f,1);if(x.f){x.f+=dt*900;const v=Math.min(d,(120+x.f)*dt);x.x+=dx/d*v;x.y+=dy/d*v;if(d<14){x.dead=1;if(x.b){const v=need(G.lvl)*BLOCK.gives[x.b-1]*S.xp;G.xp+=v;snd('loot');G.N.push({x:G.x,y:G.y-22,s:'+'+fmt(v)+' xp',c:1,t:.9})}else{G.xp+=x.v*S.xp;snd('xp',x.x)}}}}
  let got;for(const l of G.L){l.t+=dt;if(!got&&l.t>.3&&Math.hypot(l.x-G.x,l.y-G.y)<26){l.dead=1;got=l}}
  G.E=G.E.filter(e=>e.hp>0);if(S.g.lines.back)for(const b of G.B)if(b.life<=0&&!b.home&&!b.small&&!b.tine&&!b.w&&!b.who){b.home=1;b.life=1.6;b.seen=new Set;b.p=1e9;b.b=0;b.fk=false;b.tine=9;b.boom=1}
@@ -614,7 +616,9 @@ function label(o,t,dy){g.font='600 12px "Azeret Mono",monospace';g.textAlign='ce
 function beacon(x,y,z,h){const on=calm?1:Math.max(0,Math.sin(h.t*5.5))**.5,yel=C('#ffe238');if(z>6&&on>0){const f=g.createRadialGradient(x,y,2,x,y,z*3.4);f.addColorStop(0,yel);f.addColorStop(1,G.white>0?'#000':yel+'00');g.globalAlpha=on*.5;g.fillStyle=f;g.beginPath();g.arc(x,y,z*3.4,0,TAU);g.fill();g.globalAlpha=1}
  g.fillStyle='#000';g.beginPath();g.arc(x,y,z+2,0,TAU);g.fill();g.globalAlpha=.3+.7*on;g.fillStyle=yel;g.beginPath();g.arc(x,y,z*.72,0,TAU);g.fill();g.globalAlpha=1;g.strokeStyle=C(TIER[h.q].c);g.lineWidth=z*.38;g.beginPath();g.arc(x,y,z+1,0,TAU);g.stroke()}
 function drawLoot(vis){
- for(const o of G.L){if(o.boots){const z=(30+Math.sin(o.t*5)*1.5)*(o.t<.3?1+Math.sin(o.t/.3*Math.PI)*.6:1),p=(o.t%1.6)/1.6,f=g.createLinearGradient(0,o.y,0,o.y-170);f.addColorStop(0,'#fff');f.addColorStop(1,'#000');g.fillStyle=f;g.fillRect(o.x-1,o.y-170,2,155);
+ for(const o of G.L){if(o.magnet){const z=(28+Math.sin(o.t*5)*1.5)*(o.t<.3?1+Math.sin(o.t/.3*Math.PI)*.6:1),p=1-(o.t%1.4)/1.4;g.strokeStyle='#fff';g.lineWidth=2.5*(1-p)+.2;g.beginPath();g.arc(o.x,o.y,16+p*30,0,TAU);g.stroke(); // its ring closes in, like the pull
+  g.save();g.translate(o.x-z/2,o.y-z/2);g.scale(z/44,z/44);const b=new Path2D(MAGNET.i);g.lineCap='butt';for(const[c,w]of[['#000',19],['#fff',11]]){g.strokeStyle=c;g.lineWidth=w;g.stroke(b)}g.fillStyle='#000';g.fillRect(3,10,14,3.5);g.fillRect(27,10,14,3.5);g.restore();label(o,'Magnet',z/2+14);continue}
+  if(o.boots){const z=(30+Math.sin(o.t*5)*1.5)*(o.t<.3?1+Math.sin(o.t/.3*Math.PI)*.6:1),p=(o.t%1.6)/1.6,f=g.createLinearGradient(0,o.y,0,o.y-170);f.addColorStop(0,'#fff');f.addColorStop(1,'#000');g.fillStyle=f;g.fillRect(o.x-1,o.y-170,2,155);
   g.strokeStyle='#fff';g.lineWidth=2.5*(1-p)+.2;g.beginPath();g.arc(o.x,o.y,18+p*28,0,TAU);g.stroke();g.save();g.translate(o.x-z/2,o.y-z/2);g.scale(z/44,z/44);const b=new Path2D(BOOTS.i);g.lineJoin='round';g.lineWidth=9;g.strokeStyle='#000';g.stroke(b);g.fillStyle='#fff';g.fill(b);g.restore();label(o,'Boots',z/2+14);continue}
   if(o.gear){const{k,i}=o.gear,t=GEAR[k][i][0],c=C(TIER[t].c),z=(34+t*4)*(o.t<.3?1+Math.sin(o.t/.3*Math.PI)*.6:1),f=g.createLinearGradient(0,o.y,0,o.y-150-t*110),p=(o.t%1.6)/1.6;f.addColorStop(0,c);f.addColorStop(1,G.white>0?'#000':c+'00');g.fillStyle=f;g.fillRect(o.x-1.5-t,o.y-150-t*110,3+t*2,150+t*110);
   g.strokeStyle=c;g.lineWidth=2.5*(1-p)+.2;g.beginPath();g.arc(o.x,o.y,z*.6+p*(30+t*10),0,TAU);g.stroke();g.fillStyle='#000';g.fillRect(o.x-z/2,o.y-z/2,z,z);g.lineWidth=2.5;g.strokeRect(o.x-z/2,o.y-z/2,z,z);g.save();g.translate(o.x-z*.36,o.y-z*.36);g.scale(z*.72/44,z*.72/44);g.lineWidth=4;g.stroke(new Path2D(SKILLS[k].i));g.restore();label(o,GEAR[k][i][1],z/2+16);continue}
