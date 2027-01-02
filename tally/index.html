@@ -157,8 +157,8 @@ const GEAR={
 const GEAR_ODDS={hex:.05,boss:.25,tiers:{hex:[.62,.27,.09,.02],boss:[.4,.36,.18,.06]}};
 const SPECIAL_ODDS={boss:.5};
 /* Shrines hold the Plain to Special loot. Stay in the circle to open one. Progress never fades.
-   The circle is wide enough to keep circling inside, since you never stop. */
-const SHRINE={r:88,every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9]};
+   Every circle has room for a full loop, since you never stop. */
+const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9]};
 // Boots: as rare as specials, a little speed each. They stop dropping at the most, since too fast gets hard to steer.
 const BOOTS={speed:.03,most:7,hex:.07,boss:.5,i:'M13 4H26V23L36 29C39 31 40 34 40 38H11V28Z'};
 const SUPER={boss:.55,hp:2.5}; // only bosses can be colored
@@ -196,7 +196,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=32;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+const VER=33;let updated=false,fresh=false; // keep VER equal to the number in sw.js
 if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
@@ -489,7 +489,7 @@ function newShrine(d0,d1){let n=R()-G.luckS,q=0;const o=SHRINE.odds;for(q=3;q>0;
  if(!G.opened&&!G.SH.length)q=0; // the first one is quick, to show how it works
  for(let i=0;i<12;i++){const a=R()*TAU,d=d0+R()*(d1-d0),x=G.x+Math.cos(a)*d,y=G.y+Math.sin(a)*d;if(G.SH.every(h=>Math.hypot(h.x-x,h.y-y)>300)){G.SH.push({x,y,q,p:0,t:0});return}}}
 function shrines(dt){G.luckS=S.luck*.008;G.shT-=dt;if(G.shT<=0){const fresh=G.SH.filter(h=>!h.p&&Math.hypot(h.x-G.x,h.y-G.y)<1200).length;G.shT=fresh<SHRINE.near?SHRINE.every:3;if(fresh<SHRINE.near)newShrine(G.opened||G.SH.length?340:190,G.opened||G.SH.length?640:210)}
- for(const h of G.SH){h.t+=dt;h.in=Math.hypot(h.x-G.x,h.y-G.y)<SHRINE.r;if(!h.in)continue;const was=h.p*8|0;h.p+=dt/SHRINE.secs[h.q];if(h.p<1){if((h.p*8|0)>was)snd('charge',h.x,h.p*8|0);continue}
+ for(const h of G.SH){h.t+=dt;h.in=Math.hypot(h.x-G.x,h.y-G.y)<SHRINE.r[h.q];if(!h.in)continue;const was=h.p*8|0;h.p+=dt/SHRINE.secs[h.q];if(h.p<1){if((h.p*8|0)>was)snd('charge',h.x,h.p*8|0);continue}
   h.done=1;G.opened++;ring(h.x,h.y,190,S.dmg*2);shake=4;G.L.push({x:G.x,y:G.y,q:h.q,t:1})}
  // ones you never touched fade from the map once they are far behind you; started ones wait
  G.SH=G.SH.filter(h=>!h.done&&(h.p>0||Math.hypot(h.x-G.x,h.y-G.y)<1400))}
@@ -607,6 +607,9 @@ function tag(x,y,z,q){g.fillStyle='#000';g.fillRect(x-z/2-3,y-z/2-3,z+6,z+6);g.f
  g.strokeStyle='#000';g.lineWidth=Math.max(2,z*.09);g.beginPath();for(const m of marks(q)){g.moveTo(x+m[0]*z,y+m[1]*z);g.lineTo(x+m[2]*z,y+m[3]*z)}g.stroke();g.strokeStyle='#fff'}
 const tagSvg=(q,z)=>`<svg width="${z}" height="${z}" viewBox="-.5 -.5 1 1" aria-hidden="true" style="flex:none"><rect x="-.5" y="-.5" width="1" height="1" fill="#fff"/><path d="${marks(q).map(m=>`M${m[0]} ${m[1]}L${m[2]} ${m[3]}`).join('')}" stroke="#000" stroke-width=".09"/></svg>`;
 function label(o,t,dy){g.font='600 12px "Azeret Mono",monospace';g.textAlign='center';g.textBaseline='alphabetic';g.lineWidth=4;g.strokeStyle='#000';g.strokeText(t,o.x,o.y+dy);g.fillStyle='#fff';g.fillText(t,o.x,o.y+dy);g.strokeStyle='#fff'}
+// a shrine's light: blinks yellow, and its border says how rare the loot is
+function beacon(x,y,z,h){const on=calm?1:Math.max(0,Math.sin(h.t*5.5))**.5,yel=C('#ffe238');if(z>6&&on>0){const f=g.createRadialGradient(x,y,2,x,y,z*3.4);f.addColorStop(0,yel);f.addColorStop(1,G.white>0?'#000':yel+'00');g.globalAlpha=on*.5;g.fillStyle=f;g.beginPath();g.arc(x,y,z*3.4,0,TAU);g.fill();g.globalAlpha=1}
+ g.fillStyle='#000';g.beginPath();g.arc(x,y,z+2,0,TAU);g.fill();g.globalAlpha=.3+.7*on;g.fillStyle=yel;g.beginPath();g.arc(x,y,z*.72,0,TAU);g.fill();g.globalAlpha=1;g.strokeStyle=C(TIER[h.q].c);g.lineWidth=z*.38;g.beginPath();g.arc(x,y,z+1,0,TAU);g.stroke()}
 function drawLoot(vis){
  for(const o of G.L){if(o.boots){const z=(30+Math.sin(o.t*5)*1.5)*(o.t<.3?1+Math.sin(o.t/.3*Math.PI)*.6:1),p=(o.t%1.6)/1.6,f=g.createLinearGradient(0,o.y,0,o.y-170);f.addColorStop(0,'#fff');f.addColorStop(1,'#000');g.fillStyle=f;g.fillRect(o.x-1,o.y-170,2,155);
   g.strokeStyle='#fff';g.lineWidth=2.5*(1-p)+.2;g.beginPath();g.arc(o.x,o.y,18+p*28,0,TAU);g.stroke();g.save();g.translate(o.x-z/2,o.y-z/2);g.scale(z/44,z/44);const b=new Path2D(BOOTS.i);g.lineJoin='round';g.lineWidth=9;g.strokeStyle='#000';g.stroke(b);g.fillStyle='#fff';g.fill(b);g.restore();label(o,'Boots',z/2+14);continue}
@@ -627,9 +630,9 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  const l=G.x-W/2-20,t=G.y-H/2-20,vis=o=>o.x>l-40&&o.x<l+W+80&&o.y>t-40&&o.y<t+H+80;
  g.fillStyle='#4a4a4a';for(let x=Math.ceil(l/48)*48;x<l+W+40;x+=48)for(let y=Math.ceil(t/48)*48;y<t+H+40;y+=48)g.fillRect(x-.8,y-.8,1.6,1.6);
  g.fillStyle=g.strokeStyle='#fff';g.lineWidth=1.6;g.lineJoin='round';
- for(const h of G.SH){if(Math.abs(h.x-G.x)>W/2+100||Math.abs(h.y-G.y)>H/2+100)continue;const a=-Math.PI/2;g.fillStyle='#fff';g.globalAlpha=(h.in?.1:.04)+h.p*.08;g.beginPath();g.arc(h.x,h.y,SHRINE.r,0,TAU);g.fill();g.globalAlpha=h.in?1:.6;
-  g.lineWidth=1.5;g.setLineDash([6,7]);g.lineDashOffset=calm?0:-h.t*10;g.beginPath();g.arc(h.x,h.y,SHRINE.r,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1;if(h.p>0){g.lineWidth=6;g.beginPath();g.arc(h.x,h.y,SHRINE.r,a,a+TAU*Math.min(1,h.p));g.stroke()}
-  tag(h.x,h.y,TAG[h.q].z,h.q);label(h,TAG[h.q].n,TAG[h.q].z/2+15);if(!G.opened)label(h,'Stay inside',-TAG[h.q].z/2-12);g.fillStyle=g.strokeStyle='#fff'}
+ for(const h of G.SH){if(Math.abs(h.x-G.x)>W/2+110||Math.abs(h.y-G.y)>H/2+110)continue;const a=-Math.PI/2,q=SHRINE.r[h.q],c=C(TIER[h.q].c);g.fillStyle='#fff';g.globalAlpha=(h.in?.1:.04)+h.p*.08;g.beginPath();g.arc(h.x,h.y,q,0,TAU);g.fill();g.globalAlpha=h.in?1:.7;
+  g.strokeStyle=c;g.lineWidth=1.8;g.setLineDash([6,7]);g.lineDashOffset=calm?0:-h.t*10;g.beginPath();g.arc(h.x,h.y,q,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1;if(h.p>0){g.lineWidth=6;g.beginPath();g.arc(h.x,h.y,q,a,a+TAU*Math.min(1,h.p));g.stroke()}
+  beacon(h.x,h.y,8,h);if(!G.opened)label(h,'Stay inside',-22);g.fillStyle=g.strokeStyle='#fff'}
  g.lineWidth=1.6;
  for(const x of G.X)if(vis(x)){const s=x.v>3?2.6:1.6;g.fillRect(x.x-s,x.y-s,s*2,s*2)}
  g.lineWidth=1.6;const E=G.E.filter(vis);g.beginPath();for(const e of E)shape(e);g.fillStyle='#000';g.fill();g.stroke();for(const e of E)if(e.col)neon(()=>shape(e),COLORS[e.col].c,2.6);g.strokeStyle='#fff';g.lineWidth=1.6;
@@ -678,7 +681,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
  g.textAlign='center';g.textBaseline='alphabetic';g.lineWidth=3;g.strokeStyle='#000';for(const c of[0,1,2]){g.font=['600 11px','800 17px','800 26px'][c]+' "Azeret Mono",monospace';for(const n of G.N)if(Math.min(2,+n.c)==c){g.strokeText(n.s,n.x,n.y);g.fillText(n.s,n.x,n.y)}}
  g.restore();g.strokeStyle=g.fillStyle='#fff';
  {const off=G.SH.filter(h=>Math.abs(h.x-G.x)>W/2||Math.abs(h.y-G.y)>H/2).sort((a,b)=>Math.hypot(a.x-G.x,a.y-G.y)-Math.hypot(b.x-G.x,b.y-G.y)).slice(0,2);for(const h of off){const a=Math.atan2(h.y-G.y,h.x-G.x),k=Math.min((W/2-22)/Math.abs(Math.cos(a)),(H/2-100)/Math.abs(Math.sin(a))),x=W/2+Math.cos(a)*k,y=H/2+Math.sin(a)*k;
-  g.strokeStyle=g.fillStyle='#fff';g.lineWidth=1.3;g.setLineDash([3,3]);g.beginPath();g.arc(x,y,13,0,TAU);g.stroke();g.setLineDash([]);if(h.p>0){g.lineWidth=3.5;g.beginPath();g.arc(x,y,13,-Math.PI/2,-Math.PI/2+TAU*h.p);g.stroke()}tag(x,y,11,h.q);g.fillStyle=g.strokeStyle='#fff'}}
+  if(h.p>0){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(x,y,12,-Math.PI/2,-Math.PI/2+TAU*h.p);g.stroke()}beacon(x,y,5.5,h);g.fillStyle=g.strokeStyle='#fff'}}
  // pointers to loot off screen
  for(const o of[...G.L,...G.E.filter(e=>e.col)]){const x=o.x-G.x+W/2,y=o.y-G.y+H/2;if(x>0&&x<W&&y>0&&y<H)continue;const a=Math.atan2(y-H/2,x-W/2),PX=W/2,PY=H/2,k=Math.min((W/2-18)/Math.abs(Math.cos(a)),(H/2-70)/Math.abs(Math.sin(a)));g.fillStyle=o.col?C(COLORS[o.col].c):o.gear?C(TIER[GEAR[o.gear.k][o.gear.i][0]].c):'#fff';g.beginPath();poly({x:W/2+Math.cos(a)*k,y:H/2+Math.sin(a)*k},3,o.q==3||o.col||o.gear?11:7,a);g.fill();if(!o.col&&o.q>=0)tag(PX+Math.cos(a)*(k-20),PY+Math.sin(a)*(k-20),15+o.q*3,o.q)}g.fillStyle='#fff';
  if(steer()&&!demo){let[l,q]=sides();if(save.flip)[l,q]=[q,l];g.fillStyle='#fff';if(l)g.fillRect(0,H-5,W/2-4,5);if(q)g.fillRect(W/2+4,H-5,W/2-4,5);
