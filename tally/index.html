@@ -156,6 +156,8 @@ const GEAR={
 // chance that a kill drops one, and how likely each tier is
 const GEAR_ODDS={hex:.05,boss:.25,tiers:{hex:[.62,.27,.09,.02],boss:[.4,.36,.18,.06]}};
 const SPECIAL_ODDS={boss:.5};
+// Hexagons leave a block of extra experience: how likely each color is, and how much of a level it gives
+const BLOCK={odds:[.55,.28,.13,.04],gives:[.1,.2,.4,1]};
 /* Shrines hold the Plain to Special loot. Stay in the circle to open one. Progress never fades.
    Every circle has room for a full loop, since you never stop. */
 const SHRINE={r:[100,84,68,54],every:17,near:4,odds:[.5,.28,.14,.08],secs:[3,4.5,6.5,9]};
@@ -196,7 +198,7 @@ try{const s=JSON.parse(localStorage.getItem('tally1'));if(s)save={...save,...s,u
 if(!save.runs.length&&save.best>0)save.runs=[{t:save.best}];
 const store=()=>{try{localStorage.setItem('tally1',JSON.stringify(save))}catch(e){}};
 
-const VER=33;let updated=false,fresh=false; // keep VER equal to the number in sw.js
+const VER=34;let updated=false,fresh=false; // keep VER equal to the number in sw.js
 if(save.ver!==VER){if(save.ink||save.best||Object.keys(save.found).length){fresh=true;try{localStorage.setItem('tally1-before',JSON.stringify(save))}catch(e){}}save={...save,ver:VER,ink:0,up:{...NOUP},found:{},first:'',spectrum:0};store()}
 /* ---------- sound: soft and close, made here, no files ----------
    Wooden and glassy taps on one five-note scale, so anything that overlaps still sounds in tune. Brushes and breaths are filtered noise. */
@@ -316,7 +318,7 @@ function kill(e,small){G.kills++;snd(e.r>20?'big':'kill',e.x,e.r);if(e.col&&!e.r
  if(e.kind=='boss'){drop(e.x,e.y,R()<SPECIAL_ODDS.boss?3:2);drop(e.x+24,e.y,2);G.E.forEach(o=>{if(o.hp>0&&o.kind!='boss'&&(o.hp-=o.max*.7)<=0)kill(o,1)});ring(e.x,e.y,320,0);shake=12}
  if(!demo&&BOOTS[e.kind]&&R()<BOOTS[e.kind]&&G.boots+G.L.filter(l=>l.boots).length<BOOTS.most)G.L.push({x:e.x-30,y:e.y-22,boots:1,t:0});
  if(!e.rk&&!e.zero&&GEAR_ODDS[e.kind]&&R()<GEAR_ODDS[e.kind]*(1+S.luck*.05))gearDrop(e.x+10,e.y-26,GEAR_ODDS.tiers[e.kind]);
- if(e.kind=='hex')shake=6}
+ if(e.kind=='hex'){shake=6;let n=R()-S.luck*.005,q=3;for(;q>0;q--){if(n<BLOCK.odds[q])break;n-=BLOCK.odds[q]}G.X.push({x:e.x+(R()-.5)*20,y:e.y+16,v:0,f:0,b:q+1,t:0})}}
 function gearDrop(x,y,odds){if(demo)return;const own=Object.keys(GEAR).filter(has),k=pick(own),now=G.gear[k]?.i;let t=0,n=R()-S.luck*.01;for(t=3;t>0;t--){if(n<odds[t])break;n-=odds[t]}
  const a=GEAR[k].map((g,i)=>i).filter(i=>GEAR[k][i][0]==t&&i!==now);if(a.length)G.L.push({x,y,gear:{k,i:pick(a)},t:0})}
 function drop(x,y,q,col){G.L.push({x,y,q,col,t:0})}
@@ -573,7 +575,7 @@ function step(dt){G.t+=dt;G.inv-=dt;const full=Math.hypot(W,H)/2+20;
  for(const o of G.O){o.r+=420*dt;if(o.d)for(const e of G.E){const dx=e.x-o.x,dy=e.y-o.y,d=Math.hypot(dx,dy)||1;if(d<Math.min(o.r,o.max)+e.r&&!o.seen.has(e)){o.seen.add(e);const kb=(o.pull?-1900:2600)/e.r;e.kx+=dx/d*kb;e.ky+=dy/d*kb;if(o.stun&&e.kind!='boss')e.stun=Math.max(e.stun||0,o.stun);if(o.src=='wave'&&G.tr.stun)e.stun=e.kind=='boss'?.3:1;hurt(e,o.d,0,o.src,o.src||o.who)}}}
  // pickups
  if(G.sp.gravity&&(G.grav-=dt)<0){G.grav=10;G.X.forEach(x=>x.f=Math.max(x.f,1))}
- for(const x of G.X){const dx=G.x-x.x,dy=G.y-x.y,d=Math.hypot(dx,dy)||1;if(d<S.mag)x.f=Math.max(x.f,1);if(x.f){x.f+=dt*900;const v=Math.min(d,(120+x.f)*dt);x.x+=dx/d*v;x.y+=dy/d*v;if(d<14){x.dead=1;G.xp+=x.v*S.xp;snd('xp',x.x)}}}
+ for(const x of G.X){const dx=G.x-x.x,dy=G.y-x.y,d=Math.hypot(dx,dy)||1;if(d<S.mag)x.f=Math.max(x.f,1);if(x.f){x.f+=dt*900;const v=Math.min(d,(120+x.f)*dt);x.x+=dx/d*v;x.y+=dy/d*v;if(d<14){x.dead=1;if(x.b){const v=need(G.lvl)*BLOCK.gives[x.b-1]*S.xp;G.xp+=v;snd('loot');G.N.push({x:G.x,y:G.y-22,s:'+'+fmt(v)+' xp',c:1,t:.9})}else{G.xp+=x.v*S.xp;snd('xp',x.x)}}}}
  let got;for(const l of G.L){l.t+=dt;if(!got&&l.t>.3&&Math.hypot(l.x-G.x,l.y-G.y)<26){l.dead=1;got=l}}
  G.E=G.E.filter(e=>e.hp>0);if(S.g.lines.back)for(const b of G.B)if(b.life<=0&&!b.home&&!b.small&&!b.tine&&!b.w&&!b.who){b.home=1;b.life=1.6;b.seen=new Set;b.p=1e9;b.b=0;b.fk=false;b.tine=9;b.boom=1}
  G.B=G.B.filter(b=>b.life>0);G.X=G.X.filter(x=>!x.dead);G.L=G.L.filter(x=>!x.dead);G.O=G.O.filter(o=>o.r<o.max);
@@ -634,7 +636,9 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,W,H);
   g.strokeStyle=c;g.lineWidth=1.8;g.setLineDash([6,7]);g.lineDashOffset=calm?0:-h.t*10;g.beginPath();g.arc(h.x,h.y,q,0,TAU);g.stroke();g.setLineDash([]);g.globalAlpha=1;if(h.p>0){g.lineWidth=6;g.beginPath();g.arc(h.x,h.y,q,a,a+TAU*Math.min(1,h.p));g.stroke()}
   beacon(h.x,h.y,8,h);if(!G.opened)label(h,'Stay inside',-22);g.fillStyle=g.strokeStyle='#fff'}
  g.lineWidth=1.6;
- for(const x of G.X)if(vis(x)){const s=x.v>3?2.6:1.6;g.fillRect(x.x-s,x.y-s,s*2,s*2)}
+ for(const x of G.X)if(x.b&&vis(x)){const c=C(TIER[x.b-1].c),z=7+x.b*1.4,w=calm?0:Math.sin(G.t*4+x.x)*.12;g.save();g.translate(x.x,x.y);g.rotate(w);const f=g.createRadialGradient(0,0,z*.5,0,0,z*2.6);f.addColorStop(0,c);f.addColorStop(1,G.white>0?'#000':c+'00');g.globalAlpha=.4;g.fillStyle=f;g.fillRect(-z*2.6,-z*2.6,z*5.2,z*5.2);g.globalAlpha=1;
+  g.fillStyle='#000';g.fillRect(-z-2,-z-2,z*2+4,z*2+4);g.fillStyle=c;g.fillRect(-z,-z,z*2,z*2);g.fillStyle=G.white>0?'#000':'#fff';g.globalAlpha=.75;g.fillRect(-z*.6,-z*.6,z*.55,z*.55);g.restore();g.fillStyle='#fff'}
+ for(const x of G.X)if(!x.b&&vis(x)){const s=x.v>3?2.6:1.6;g.fillRect(x.x-s,x.y-s,s*2,s*2)}
  g.lineWidth=1.6;const E=G.E.filter(vis);g.beginPath();for(const e of E)shape(e);g.fillStyle='#000';g.fill();g.stroke();for(const e of E)if(e.col)neon(()=>shape(e),COLORS[e.col].c,2.6);g.strokeStyle='#fff';g.lineWidth=1.6;
  g.fillStyle='#fff';g.beginPath();for(const e of E)if(e.hit>0)shape(e);g.fill();
  for(const e of E)if(e.r>20&&e.hit<=0&&!e.rk&&!e.zero){g.beginPath();const k=Math.max(0,e.hp/e.max);if(e.col)heroPath(e.col,e.x,e.y,e.r*.66*k,facing(e));else g.arc(e.x,e.y,(e.r-9)*k,0,TAU);g.fill();if(e.cd&&e.ch>0&&!e.rk){g.setLineDash([5,7]);g.beginPath();g.moveTo(e.x,e.y);g.lineTo(e.x+e.cd[0]*265,e.y+e.cd[1]*265);g.stroke();g.setLineDash([])}}
